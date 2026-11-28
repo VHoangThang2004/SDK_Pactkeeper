@@ -434,6 +434,10 @@ export const vi: TranslationSchema = {
     pleaseWait: 'Vui lòng chờ trong giây lát',
     supportPrompt: 'Bạn có thắc mắc về đơn hàng này?',
     contactSupport: 'Liên Hệ Hỗ Trợ Trực Tuyến',
+    inGameAccountLabel: 'Tài Khoản Trong Game (Pactkeeper Client)',
+    inGameNoticeTitle: 'Giao Dịch Khởi Tạo Từ Trong Game',
+    inGameNoticeDesc:
+      'Giao dịch này được khởi tạo trực tiếp từ ứng dụng game Pactkeeper. Vui lòng quay lại cửa sổ game để kiểm tra số Gem mới hoặc thực hiện giao dịch khác.',
   },
   auth: {
     signInTitle: 'Đăng Nhập Tài Khoản',
