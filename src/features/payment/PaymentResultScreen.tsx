@@ -33,8 +33,12 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
   const searchParams = new URLSearchParams(location.search);
   const orderCode = searchParams.get('orderCode');
   const payOsStatus = searchParams.get('status');
+  const isInGameSource = searchParams.get('source') === 'ingame';
 
-  const lastPack = useMemo(() => (isSuccess ? null : readLastCheckoutPack()), [isSuccess]);
+  const lastPack = useMemo(
+    () => (isSuccess || isInGameSource ? null : readLastCheckoutPack()),
+    [isSuccess, isInGameSource]
+  );
   const [isSyncing, setIsSyncing] = useState<boolean>(Boolean(orderCode));
 
   useEffect(() => {
@@ -131,13 +135,21 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
                 </MetadataListItem>
               )}
 
-              <MetadataListItem label={t('paymentResult.targetCharacter')}>
-                {username || t('common.player')}
-              </MetadataListItem>
+              {isInGameSource ? (
+                <MetadataListItem label={t('paymentResult.targetCharacter')}>
+                  <Text weight="semibold">{t('paymentResult.inGameAccountLabel')}</Text>
+                </MetadataListItem>
+              ) : (
+                <>
+                  <MetadataListItem label={t('paymentResult.targetCharacter')}>
+                    {username || t('common.player')}
+                  </MetadataListItem>
 
-              <MetadataListItem label={t('common.uid')}>
-                <Text type="code">{playerId || t('common.currentAccount')}</Text>
-              </MetadataListItem>
+                  <MetadataListItem label={t('common.uid')}>
+                    <Text type="code">{playerId || t('common.currentAccount')}</Text>
+                  </MetadataListItem>
+                </>
+              )}
 
               <MetadataListItem
                 label={t('paymentResult.deliveryChannel')}
@@ -149,34 +161,43 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
 
             <Divider />
 
-            <VStack gap={2}>
-              {!isSuccess && lastPack && (
+            {isInGameSource ? (
+              <Banner
+                status="info"
+                title={t('paymentResult.inGameNoticeTitle')}
+                description={t('paymentResult.inGameNoticeDesc')}
+                collapsible={false}
+              />
+            ) : (
+              <VStack gap={2}>
+                {!isSuccess && lastPack && (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    width="fill"
+                    icon={<Icon icon={RotateCcw} size="sm" />}
+                    label={t('paymentResult.retryPayment', { name: lastPack.name })}
+                    onClick={() => navigate('/checkout', { state: { pack: lastPack } })}
+                  />
+                )}
                 <Button
-                  variant="primary"
+                  variant={!isSuccess && lastPack ? 'secondary' : 'primary'}
                   size="lg"
                   width="fill"
-                  icon={<Icon icon={RotateCcw} size="sm" />}
-                  label={t('paymentResult.retryPayment', { name: lastPack.name })}
-                  onClick={() => navigate('/checkout', { state: { pack: lastPack } })}
+                  icon={<Icon icon={Gem} size="sm" />}
+                  label={t('paymentResult.returnToTreasury')}
+                  onClick={() => navigate('/profile/topup')}
                 />
-              )}
-              <Button
-                variant={!isSuccess && lastPack ? 'secondary' : 'primary'}
-                size="lg"
-                width="fill"
-                icon={<Icon icon={Gem} size="sm" />}
-                label={t('paymentResult.returnToTreasury')}
-                onClick={() => navigate('/profile/topup')}
-              />
-              <Button
-                variant="secondary"
-                size="md"
-                width="fill"
-                icon={<Icon icon={ScrollText} size="sm" />}
-                label={t('paymentResult.viewLedgerHistory')}
-                onClick={() => navigate('/profile/history')}
-              />
-            </VStack>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  width="fill"
+                  icon={<Icon icon={ScrollText} size="sm" />}
+                  label={t('paymentResult.viewLedgerHistory')}
+                  onClick={() => navigate('/profile/history')}
+                />
+              </VStack>
+            )}
 
             <Center>
               <Text type="supporting" size="sm" color="secondary">

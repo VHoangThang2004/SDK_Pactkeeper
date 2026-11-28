@@ -432,6 +432,10 @@ export const en = {
     pleaseWait: 'Please wait a moment',
     supportPrompt: 'Have questions regarding your order?',
     contactSupport: 'Contact Live Support',
+    inGameAccountLabel: 'In-Game Account (Pactkeeper Client)',
+    inGameNoticeTitle: 'In-Game Purchase Session',
+    inGameNoticeDesc:
+      'This transaction was initiated from the Pactkeeper game client. Please return to the game window to check your updated Gems or start a new top-up.',
   },
   auth: {
     signInTitle: 'Player Sign In',
