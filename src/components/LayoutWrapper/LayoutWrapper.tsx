@@ -38,6 +38,7 @@ import { Token } from '@astryxdesign/core/Token';
 import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
 import { useThemeMode } from '../../hooks/useThemeMode';
 import { useAuthStore } from '../../store/authStore';
+import { useLegalModalStore } from '../../store/legalModalStore';
 import { usePortalDataStore } from '../../store/portalDataStore';
 import { useSyncStore } from '../../store/syncStore';
 import { useTranslation } from '../../core/i18n';
@@ -48,11 +49,12 @@ interface LayoutWrapperProps {
   children: React.ReactNode;
 }
 
-const PAYMENT_CHANNELS = ['VietQR', 'Napas 247', 'PayOS'] as const;
+const PAYMENT_CHANNELS = ['PayOS'] as const;
 
 export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
   const { isLoggedIn, username, playerId, logout, openAuthPrompt, setPendingRedirect } =
     useAuthStore();
+  const openLegal = useLegalModalStore((s) => s.openLegal);
   const {
     unreadCount,
     hasUnreadCounsel,
@@ -407,27 +409,58 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
 
               <Divider />
 
-              <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap" width="100%">
-                <VStack gap={1}>
-                  <Text type="supporting" size="base" color="secondary" display="block">
-                    © 2026 Pactkeeper Team — FPT University SEP490. {t('common.allRightsReserved')}
-                  </Text>
-                  <Text type="supporting" size="sm" color="secondary" display="block">
-                    {t('common.footerDisclaimer')}
-                  </Text>
-                </VStack>
+              <VStack gap={3} width="100%">
+                <HStack hAlign="between" vAlign="start" gap={4} wrap="wrap" width="100%">
+                  <VStack gap={1.5}>
+                    <Text type="supporting" size="base" color="secondary" display="block">
+                      © 2026 Pactkeeper Team — FPT University SEP490. {t('common.allRightsReserved')}
+                    </Text>
+                    <Text type="supporting" size="sm" color="secondary" display="block">
+                      {t('common.footerDisclaimer')}
+                    </Text>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <Token label="12+" size="sm" color="gray" />
+                      <Text type="supporting" size="sm" color="secondary">
+                        {t('common.healthNotice')}
+                      </Text>
+                    </HStack>
+                  </VStack>
 
-                <HStack gap={1.5} wrap="wrap">
-                  {PAYMENT_CHANNELS.map((channel) => (
-                    <Token
-                      key={channel}
-                      label={channel}
-                      size="sm"
-                      color={channel === 'PayOS' ? 'cyan' : 'gray'}
-                    />
-                  ))}
+                  <HStack gap={1.5} wrap="wrap">
+                    {PAYMENT_CHANNELS.map((channel) => (
+                      <Token
+                        key={channel}
+                        label={channel}
+                        size="sm"
+                        color={channel === 'PayOS' ? 'cyan' : 'gray'}
+                      />
+                    ))}
+                  </HStack>
                 </HStack>
-              </HStack>
+
+                <Divider />
+
+                <HStack gap={2} vAlign="center" wrap="wrap" width="100%">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label={t('legal.terms')}
+                    onClick={() => openLegal('terms')}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label={t('legal.privacy')}
+                    onClick={() => openLegal('privacy')}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label={t('legal.fairPlay')}
+                    onClick={() => openLegal('fair-play')}
+                  />
+                </HStack>
+              </VStack>
             </VStack>
           </Section>
         </VStack>

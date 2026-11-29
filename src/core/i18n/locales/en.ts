@@ -36,6 +36,8 @@ export const en = {
     allRightsReserved: 'All rights reserved.',
     footerDisclaimer:
       'Pactkeeper Web SDK is the official game top-up platform. Please verify your Player ID and Server before completing any payment.',
+    healthNotice:
+      'Rated 12+. Playing for more than 180 minutes per day may negatively affect your health.',
     profileUpdatedToast: 'Player profile and gem balance updated.',
     counselReplyToast: 'New reply from Support in Live Chat.',
     newMissiveToast: 'You have a new notification.',
@@ -406,8 +408,27 @@ export const en = {
     checkoutGenericError: 'Error occurred while creating payment order.',
     deliveryGuarantee:
       '100% Instant Delivery via PayOS. In-game currency and items are automatically credited to your player account upon confirmation.',
+    virtualItemNoticeTitle: 'Virtual Content Policy (Decree 147/2024/ND-CP)',
+    virtualItemNoticeDesc:
+      'Gems and in-game items are for use inside Pactkeeper only, have no cash value, cannot be exchanged back for money, and cannot be traded between players.',
+    consentCheckboxLabel:
+      'I confirmed my Player ID, understand virtual items are non-cashable and non-refundable once delivered, and agree to the Terms of Service & Privacy Policy.',
+    consentCheckboxDesc:
+      'Required before generating a PayOS VietQR payment order.',
+    consentRequiredHint:
+      'Please check the agreement box above to proceed to PayOS payment.',
     termsNotice:
-      'By clicking "Proceed to Pay", you agree to the Pactkeeper Payment Terms & Conditions. All purchases are delivered directly to the verified Player ID.',
+      'Review our full policies before completing payment:',
+  },
+  legal: {
+    terms: 'Terms of Service',
+    privacy: 'Privacy Policy',
+    fairPlay: 'Fair Play & Anti-Cheat',
+    operatorLabel: 'Operator',
+    effectiveLabel: 'Effective Date',
+    scopeLabel: 'Applies To',
+    loginPrivacyNote:
+      'Your account ID and email are used solely to verify your Player ID and deliver top-up orders.',
   },
   paymentResult: {
     successTitle: 'Payment Confirmed!',

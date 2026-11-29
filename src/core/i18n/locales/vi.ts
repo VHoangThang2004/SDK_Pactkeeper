@@ -38,6 +38,8 @@ export const vi: TranslationSchema = {
     allRightsReserved: 'Bảo lưu mọi quyền.',
     footerDisclaimer:
       'Pactkeeper Web SDK là cổng nạp game chính thức. Vui lòng kiểm tra kỹ ID Người chơi và Máy chủ trước khi thanh toán.',
+    healthNotice:
+      'Dành cho người chơi từ 12 tuổi trở lên. Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khỏe.',
     profileUpdatedToast: 'Hồ sơ người chơi và số dư Gem đã được cập nhật.',
     counselReplyToast: 'Có phản hồi mới từ bộ phận Hỗ trợ Trực tuyến.',
     newMissiveToast: 'Bạn có một thông báo mới.',
@@ -408,8 +410,27 @@ export const vi: TranslationSchema = {
     checkoutGenericError: 'Đã xảy ra lỗi khi khởi tạo đơn thanh toán.',
     deliveryGuarantee:
       'Cam kết cộng tức thì 100% qua PayOS. Tiền tệ và vật phẩm trong game sẽ tự động cộng vào tài khoản ngay khi giao dịch được xác nhận.',
+    virtualItemNoticeTitle: 'Quy định Vật phẩm Ảo (Nghị định 147/2024/NĐ-CP)',
+    virtualItemNoticeDesc:
+      'Gem và vật phẩm chỉ dùng trong game Pactkeeper, không có giá trị quy đổi tiền mặt và nghiêm cấm mua bán giữa người chơi.',
+    consentCheckboxLabel:
+      'Tôi đã kiểm tra đúng UID nhận hàng, hiểu rằng vật phẩm ảo không quy đổi thành tiền mặt và không hoàn tiền khi đã giao, đồng thời đồng ý với Điều Khoản Sử Dụng & Chính Sách Bảo Mật.',
+    consentCheckboxDesc:
+      'Bắt buộc xác nhận trước khi khởi tạo đơn thanh toán PayOS VietQR.',
+    consentRequiredHint:
+      'Vui lòng tích chọn xác nhận điều khoản ở trên để tiến hành thanh toán PayOS.',
     termsNotice:
-      'Bằng việc nhấn "Tiến Hành Thanh Toán", bạn đồng ý với Điều khoản thanh toán của Pactkeeper. Vật phẩm sẽ được chuyển thẳng vào UID đã xác nhận.',
+      'Xem đầy đủ chính sách trước khi thanh toán:',
+  },
+  legal: {
+    terms: 'Điều Khoản Sử Dụng',
+    privacy: 'Chính Sách Bảo Mật',
+    fairPlay: 'Chơi Công Bằng & Anti-Cheat',
+    operatorLabel: 'Đơn vị vận hành',
+    effectiveLabel: 'Ngày hiệu lực',
+    scopeLabel: 'Phạm vi áp dụng',
+    loginPrivacyNote:
+      'Thông tin tài khoản và email chỉ được dùng để xác thực UID và giao gói nạp chính xác.',
   },
   paymentResult: {
     successTitle: 'Thanh Toán Thành Công!',

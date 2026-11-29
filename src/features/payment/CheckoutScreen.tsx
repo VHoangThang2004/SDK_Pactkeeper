@@ -12,12 +12,14 @@ import {
   Sparkles,
   CheckCircle2,
   ChevronRight,
+  FileText,
 } from 'lucide-react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Center } from '@astryxdesign/core/Center';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Divider } from '@astryxdesign/core/Divider';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -31,6 +33,7 @@ import { Token } from '@astryxdesign/core/Token';
 import { LayoutWrapper } from '../../components/LayoutWrapper/LayoutWrapper';
 import { GemArt } from '../../components/GameIcons/GemArt';
 import { useAuthStore } from '../../store/authStore';
+import { useLegalModalStore } from '../../store/legalModalStore';
 import {
   readLastCheckoutPack,
   saveLastCheckoutPack,
@@ -47,7 +50,9 @@ export const CheckoutScreen: React.FC = () => {
   const { t, isVietnamese } = useTranslation();
 
   const { username, playerId } = useAuthStore();
+  const openLegal = useLegalModalStore((s) => s.openLegal);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!pack) {
@@ -80,6 +85,10 @@ export const CheckoutScreen: React.FC = () => {
   const hasInclusions = totalInclusions > 0;
 
   const handlePay = async () => {
+    if (!hasAcceptedTerms) {
+      setErrorMessage(t('checkout.consentRequiredHint'));
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
     saveLastCheckoutPack(pack);
@@ -325,6 +334,49 @@ export const CheckoutScreen: React.FC = () => {
                 />
               )}
 
+              <Banner
+                status="info"
+                title={t('checkout.virtualItemNoticeTitle')}
+                description={t('checkout.virtualItemNoticeDesc')}
+              />
+
+              <VStack gap={2} width="100%">
+                <CheckboxInput
+                  label={t('checkout.consentCheckboxLabel')}
+                  description={t('checkout.consentCheckboxDesc')}
+                  value={hasAcceptedTerms}
+                  onChange={(checked) => {
+                    setHasAcceptedTerms(checked);
+                    if (checked && errorMessage === t('checkout.consentRequiredHint')) {
+                      setErrorMessage(null);
+                    }
+                  }}
+                  size="sm"
+                  isRequired
+                  width="100%"
+                />
+
+                <HStack gap={1.5} vAlign="center" wrap="wrap">
+                  <Text type="supporting" size="sm" color="secondary">
+                    {t('checkout.termsNotice')}
+                  </Text>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Icon icon={FileText} size="xsm" />}
+                    label={t('legal.terms')}
+                    onClick={() => openLegal('terms')}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Icon icon={Lock} size="xsm" />}
+                    label={t('legal.privacy')}
+                    onClick={() => openLegal('privacy')}
+                  />
+                </HStack>
+              </VStack>
+
               <Button
                 variant="primary"
                 size="lg"
@@ -332,8 +384,14 @@ export const CheckoutScreen: React.FC = () => {
                 label={t('checkout.proceedToPay', { price: formatPrice(pack.priceVnd) })}
                 onClick={handlePay}
                 isLoading={isLoading}
-                isDisabled={isLoading}
+                isDisabled={isLoading || !hasAcceptedTerms}
               />
+
+              {!hasAcceptedTerms && (
+                <Text type="supporting" size="sm" color="secondary">
+                  {t('checkout.consentRequiredHint')}
+                </Text>
+              )}
 
               <HStack gap={2} vAlign="start">
                 <Icon icon={ShieldCheck} size="sm" color="success" />
@@ -341,10 +399,6 @@ export const CheckoutScreen: React.FC = () => {
                   {t('checkout.deliveryGuarantee')}
                 </Text>
               </HStack>
-
-              <Text type="supporting" size="sm" color="secondary">
-                {t('checkout.termsNotice')}
-              </Text>
             </VStack>
           </Card>
         </Grid>
