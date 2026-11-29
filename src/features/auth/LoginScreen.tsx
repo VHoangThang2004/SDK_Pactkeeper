@@ -24,6 +24,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useThemeMode } from '../../hooks/useThemeMode';
 import { useAuthStore } from '../../store/authStore';
+import { useLegalModalStore } from '../../store/legalModalStore';
 import { useTranslation } from '../../core/i18n';
 import { loginUseCase, loginWithGoogleUseCase } from './di';
 
@@ -36,6 +37,7 @@ export const LoginScreen: React.FC = () => {
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
 
   const { login, setPendingRedirect } = useAuthStore();
+  const openLegal = useLegalModalStore((s) => s.openLegal);
   const { mode, toggleMode } = useThemeMode();
   const { t, isVietnamese, toggleLanguage } = useTranslation();
   const navigate = useNavigate();
@@ -273,6 +275,23 @@ export const LoginScreen: React.FC = () => {
                   <Text type="body" size="base" color="secondary">
                     {t('trust.securePayment')}
                   </Text>
+                </HStack>
+                <Text type="supporting" size="sm" color="secondary" display="block">
+                  {t('legal.loginPrivacyNote')}
+                </Text>
+                <HStack gap={1.5} vAlign="center" wrap="wrap">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label={t('legal.privacy')}
+                    onClick={() => openLegal('privacy')}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label={t('legal.terms')}
+                    onClick={() => openLegal('terms')}
+                  />
                 </HStack>
               </VStack>
             </VStack>

@@ -10,6 +10,7 @@ import {
 import { LinkProvider } from '@astryxdesign/core/Link';
 import { RouterLinkAdapter } from './components/RouterLinkAdapter';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LegalPolicyModal } from './components/LegalPolicyModal/LegalPolicyModal';
 import { ScrollToTop } from './components/ScrollToTop';
 import { useAuthStore } from './store/authStore';
 import { LoginScreen } from './features/auth/LoginScreen';
@@ -97,6 +98,7 @@ function App() {
             </>
           )}
         </Routes>
+        <LegalPolicyModal />
       </ErrorBoundary>
     </LinkProvider>
   </Router>
