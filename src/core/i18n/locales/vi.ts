@@ -205,6 +205,21 @@ export const vi: TranslationSchema = {
     emptyCategoryDesc: 'Vui lòng chọn danh mục khác hoặc liên hệ bộ phận Hỗ trợ.',
     heroEventNotice:
       'Vật phẩm nạp được cộng trực tiếp vào túi đồ và hòm thư game ngay khi PayOS xác nhận.',
+    x2BannerTitle: 'Sự Kiện X2 Nạp Lần Đầu Đang Mở',
+    x2BannerDesc:
+      'Tự động nhân đôi số Gem (x2) cho giao dịch nạp đầu tiên có Gem trong sự kiện này (áp dụng 1 lần/tài khoản chung cho cả Web nạp và Trong game). Còn lại {time}.',
+    x2UsedBannerTitle: 'Bạn Đã Nhận Ưu Đãi X2 Nạp Lần Đầu',
+    x2UsedBannerDesc:
+      'Tài khoản của bạn đã sử dụng lượt X2 Nạp Lần Đầu trong đợt sự kiện này. Các gói nạp tiếp theo sẽ nhận đúng số Gem tiêu chuẩn cho đến đợt sự kiện mới.',
+    x2GuestBannerTitle: 'Ưu Đãi Sự Kiện X2 Nạp Lần Đầu',
+    x2GuestBannerDesc:
+      'Đăng nhập để kiểm tra tài khoản của bạn có đủ điều kiện nhận x2 Gem cho lần nạp đầu tiên hay không.',
+    x2BadgeLabel: 'X2 NẠP LẦN ĐẦU',
+    x2BonusLine: '+{bonus} Thưởng (Tổng {total} Gem)',
+    x2DrawerBaseLabel: 'Gem gốc của gói',
+    x2DrawerBonusLabel: 'Thưởng X2 Nạp Lần Đầu',
+    x2DrawerTotalLabel: 'Tổng Gem dự kiến nhận',
+    x2RuleFootnote: 'Áp dụng 1 lần duy nhất mỗi tài khoản cho giao dịch nạp có Gem đầu tiên trong sự kiện.',
   },
   history: {
     title: 'Lịch Sử Đơn Hàng',
@@ -399,6 +414,12 @@ export const vi: TranslationSchema = {
     free: '0 VND (Miễn phí)',
     paymentSummary: 'Tóm Tắt Thanh Toán',
     gemsGranted: 'Số Gem Nhận Được',
+    baseGems: 'Gem gốc',
+    x2FirstTopUpBonus: 'Thưởng X2 Nạp Lần Đầu',
+    totalGemsExpected: 'Tổng Gem Dự Kiến',
+    x2CheckoutNoticeTitle: 'Đủ Điều Kiện Nhận X2 Nạp Lần Đầu',
+    x2CheckoutNoticeDesc:
+      'Khi đơn hàng này là giao dịch đầu tiên hoàn tất trong sự kiện, hệ thống sẽ tự động cộng thêm +{bonus} Gem thưởng (tổng {total} Gem).',
     bonusItems: 'Vật Phẩm Kèm Theo',
     itemsIncluded: '{count} Vật phẩm kèm theo',
     heroPrefix: 'Tướng',
@@ -459,12 +480,26 @@ export const vi: TranslationSchema = {
     inGameNoticeTitle: 'Giao Dịch Khởi Tạo Từ Trong Game',
     inGameNoticeDesc:
       'Giao dịch này được khởi tạo trực tiếp từ ứng dụng game Pactkeeper. Vui lòng quay lại cửa sổ game để kiểm tra số Gem mới hoặc thực hiện giao dịch khác.',
+    x2AppliedTitle: 'Đã Áp Dụng Thưởng X2 Nạp Lần Đầu!',
+    x2AppliedDesc:
+      'Số Gem nhân đôi từ sự kiện X2 Nạp Lần Đầu đã được cộng vào tài khoản của bạn. Xem chi tiết số Gem tại mục Thông Báo.',
   },
   auth: {
     signInTitle: 'Đăng Nhập Tài Khoản',
     signInSubtitle:
       'Đăng nhập Pactkeeper để xác thực UID, nạp Gem và theo dõi lịch sử giao dịch của bạn.',
     googleSignIn: 'Đăng nhập với Google',
+    googleDirectSignIn: 'Đăng nhập Google (Chế độ trực tiếp)',
+    googleNotClickableAction: 'Không bấm được nút Google? Đăng nhập trực tiếp',
+    googleLoadingButton: 'Đang tải nút đăng nhập Google...',
+    googleAuthenticating: 'Đang xác thực tài khoản Google...',
+    googleBlockedTitle: 'Nút Google Bị Tiện Ích Trình Duyệt Làm Gián Đoạn',
+    googleBlockedDesc:
+      'Tiện ích chặn quảng cáo (AdBlock, uBlock, Brave Shields...) hoặc trình chặn popup có thể đang chặn nút Google nhúng. Hãy dùng Chế độ trực tiếp bên dưới để đăng nhập ngay, hoặc tạm tắt chặn quảng cáo trên trang này.',
+    googleRetryEmbedded: 'Thử Tải Lại Nút Google Nhúng',
+    googleClientMissingError: 'Chưa cấu hình Google Sign-In cho môi trường này.',
+    googleRedirectSessionError:
+      'Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
     googleCancelledError: 'Đăng nhập Google thất bại hoặc đã bị hủy.',
     googleErrorFallback: 'Lỗi đăng nhập Google. Vui lòng thử lại.',
     loginErrorFallback: 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin tài khoản.',

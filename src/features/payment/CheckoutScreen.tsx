@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -35,8 +35,10 @@ import { GemArt } from '../../components/GameIcons/GemArt';
 import { useAuthStore } from '../../store/authStore';
 import { useLegalModalStore } from '../../store/legalModalStore';
 import {
+  getX2FirstTopUpState,
   readLastCheckoutPack,
   saveLastCheckoutPack,
+  usePortalDataStore,
   type TopUpPack,
 } from '../../store/portalDataStore';
 import { apiClient } from '../../core/network/apiClient';
@@ -49,11 +51,20 @@ export const CheckoutScreen: React.FC = () => {
   const pack = statePack ?? readLastCheckoutPack();
   const { t, isVietnamese } = useTranslation();
 
-  const { username, playerId } = useAuthStore();
+  const { isLoggedIn, username, playerId } = useAuthStore();
+  const { eventsOverview, eventsLoaded, fetchEvents } = usePortalDataStore();
   const openLegal = useLegalModalStore((s) => s.openLegal);
   const [isLoading, setIsLoading] = useState(false);
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isLoggedIn && !eventsLoaded) {
+      fetchEvents();
+    }
+  }, [isLoggedIn, eventsLoaded, fetchEvents]);
+
+  const x2State = useMemo(() => getX2FirstTopUpState(eventsOverview), [eventsOverview]);
 
   if (!pack) {
     return (
@@ -83,6 +94,8 @@ export const CheckoutScreen: React.FC = () => {
   const trinketList = pack.trinketNames || pack.resolvedTrinketNames || [];
   const totalInclusions = unitList.length + weaponList.length + trinketList.length;
   const hasInclusions = totalInclusions > 0;
+  const isX2Applicable = Boolean(isLoggedIn && x2State.isEligible && pack.gemsAmount > 0);
+  const totalGemsExpected = isX2Applicable ? pack.gemsAmount * 2 : pack.gemsAmount;
 
   const handlePay = async () => {
     if (!hasAcceptedTerms) {
@@ -206,12 +219,27 @@ export const CheckoutScreen: React.FC = () => {
                   <VStack gap={2}>
                     <Heading level={4}>{pack.name}</Heading>
 
-                    <HStack gap={2} vAlign="center">
+                    <HStack gap={2} vAlign="center" wrap="wrap">
                       <Icon icon={Gem} size="md" color="accent" />
                       <Text weight="semibold" size="lg" hasTabularNumbers>
-                        {pack.gemsAmount.toLocaleString('en-US')} {t('topup.gems')}
+                        {totalGemsExpected.toLocaleString('en-US')} {t('topup.gems')}
                       </Text>
+                      {isX2Applicable && (
+                        <Token
+                          color="yellow"
+                          size="sm"
+                          icon={<Icon icon={Sparkles} size="xsm" />}
+                          label={t('topup.x2BadgeLabel')}
+                        />
+                      )}
                     </HStack>
+
+                    {isX2Applicable && (
+                      <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
+                        {pack.gemsAmount.toLocaleString('en-US')} +{' '}
+                        {pack.gemsAmount.toLocaleString('en-US')} ({t('checkout.x2FirstTopUpBonus')})
+                      </Text>
+                    )}
 
                     {hasInclusions && (
                       <VStack gap={2}>
@@ -302,11 +330,34 @@ export const CheckoutScreen: React.FC = () => {
 
               <MetadataList>
                 <MetadataListItem label={t('checkout.packageLabel')}>{pack.name}</MetadataListItem>
-                <MetadataListItem label={t('checkout.gemsGranted')}>
-                  <Text hasTabularNumbers>
-                    {pack.gemsAmount.toLocaleString('en-US')} {t('topup.gems')}
-                  </Text>
-                </MetadataListItem>
+                {isX2Applicable ? (
+                  <>
+                    <MetadataListItem label={t('checkout.baseGems')}>
+                      <Text hasTabularNumbers>
+                        {pack.gemsAmount.toLocaleString('en-US')} {t('topup.gems')}
+                      </Text>
+                    </MetadataListItem>
+                    <MetadataListItem label={t('checkout.x2FirstTopUpBonus')}>
+                      <HStack gap={1.5} vAlign="center">
+                        <Text weight="semibold" hasTabularNumbers>
+                          +{pack.gemsAmount.toLocaleString('en-US')} {t('topup.gems')}
+                        </Text>
+                        <Token color="yellow" size="sm" label="X2" />
+                      </HStack>
+                    </MetadataListItem>
+                    <MetadataListItem label={t('checkout.totalGemsExpected')}>
+                      <Text weight="bold" hasTabularNumbers>
+                        {totalGemsExpected.toLocaleString('en-US')} {t('topup.gems')}
+                      </Text>
+                    </MetadataListItem>
+                  </>
+                ) : (
+                  <MetadataListItem label={t('checkout.gemsGranted')}>
+                    <Text hasTabularNumbers>
+                      {pack.gemsAmount.toLocaleString('en-US')} {t('topup.gems')}
+                    </Text>
+                  </MetadataListItem>
+                )}
                 {hasInclusions && (
                   <MetadataListItem label={t('checkout.bonusItems')}>
                     {t('checkout.itemsIncluded', { count: totalInclusions })}
@@ -316,6 +367,18 @@ export const CheckoutScreen: React.FC = () => {
                   {t('checkout.free')}
                 </MetadataListItem>
               </MetadataList>
+
+              {isX2Applicable && (
+                <Banner
+                  status="success"
+                  title={t('checkout.x2CheckoutNoticeTitle')}
+                  description={t('checkout.x2CheckoutNoticeDesc', {
+                    bonus: pack.gemsAmount.toLocaleString('en-US'),
+                    total: totalGemsExpected.toLocaleString('en-US'),
+                  })}
+                  collapsible={false}
+                />
+              )}
 
               <Divider />
 

@@ -726,6 +726,29 @@
       0 20px 44px -16px color-mix(in srgb, var(--color-background-inverted) 32%, transparent);
   }
 
+  .googleLoginSection {
+    position: relative;
+    z-index: 3;
+    isolation: isolate;
+    min-height: 2.75rem;
+  }
+
+  .googleBtnContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .googleBtnContainer iframe {
+    position: relative;
+    z-index: 3;
+    pointer-events: auto !important;
+  }
+
   .heroShowcaseCard:hover {
     transform: translateY(-3px);
     border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border));
