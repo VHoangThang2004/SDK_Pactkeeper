@@ -120,9 +120,12 @@ export const TopUpScreen: React.FC = () => {
     packs,
     packsLoaded,
     packsErrorType,
+    history,
+    historyLoaded,
     eventsOverview,
     fetchProfile,
     fetchPacks,
+    fetchHistory,
     fetchEvents,
   } = usePortalDataStore();
   const { profileUpdateTimestamp } = useSyncStore();
@@ -200,28 +203,35 @@ export const TopUpScreen: React.FC = () => {
     if (isLoggedIn) {
       fetchProfile();
       fetchEvents();
+      fetchHistory();
     }
-  }, [isLoggedIn, fetchPacks, fetchProfile, fetchEvents]);
+  }, [isLoggedIn, fetchPacks, fetchProfile, fetchEvents, fetchHistory]);
 
   useEffect(() => {
     if (isLoggedIn && profileUpdateTimestamp > 0) {
       fetchProfile();
       fetchEvents();
+      fetchHistory();
     }
-  }, [isLoggedIn, profileUpdateTimestamp, fetchProfile, fetchEvents]);
+  }, [isLoggedIn, profileUpdateTimestamp, fetchProfile, fetchEvents, fetchHistory]);
 
   useEffect(() => {
     const handleFocus = () => {
       if (isLoggedIn) {
         fetchProfile();
         fetchEvents();
+        fetchHistory();
       }
     };
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [isLoggedIn, fetchProfile, fetchEvents]);
+  }, [isLoggedIn, fetchProfile, fetchEvents, fetchHistory]);
 
-  const x2State = useMemo(() => getX2FirstTopUpState(eventsOverview), [eventsOverview]);
+  const x2State = useMemo(
+    () => getX2FirstTopUpState(eventsOverview, packs, history),
+    [eventsOverview, packs, history]
+  );
+  const canShowX2Status = x2State.isBackendPerPackSynced || historyLoaded;
 
   const loadError = useMemo(() => {
     if (!packsErrorType) return null;
@@ -643,17 +653,19 @@ export const TopUpScreen: React.FC = () => {
 
       {/* TIER 3: Modular Storefront Catalog with Animated Tab Panel Transitions */}
       <VStack gap={4} width="100%">
-        {isLoggedIn && x2State.isEligible && (
+        {isLoggedIn && canShowX2Status && x2State.isEligible && (
           <Banner
             status="success"
             title={t('topup.x2BannerTitle')}
             description={t('topup.x2BannerDesc', {
+              eligible: x2State.eligiblePackCount,
+              total: x2State.totalGemPackCount,
               time: formatEventRemaining(x2State.remainingSeconds),
             })}
             collapsible={false}
           />
         )}
-        {isLoggedIn && x2State.isAlreadyUsed && (
+        {isLoggedIn && canShowX2Status && x2State.isAllPacksUsed && (
           <Banner
             status="info"
             title={t('topup.x2UsedBannerTitle')}
@@ -777,7 +789,10 @@ export const TopUpScreen: React.FC = () => {
                 const tierToken = getPackTierToken(pkg, bestValuePackId, t);
                 const isBestValue = Boolean(bestValuePackId && pkg.id === bestValuePackId);
                 const isX2PackEligible = Boolean(
-                  isLoggedIn && x2State.isEligible && pkg.gemsAmount > 0
+                  isLoggedIn && canShowX2Status && x2State.isPackEligible(pkg)
+                );
+                const isX2PackUsed = Boolean(
+                  isLoggedIn && canShowX2Status && x2State.isPackUsed(pkg)
                 );
 
                 return (
@@ -794,20 +809,27 @@ export const TopUpScreen: React.FC = () => {
                   >
                     <VStack gap={4} hAlign="center" height="100%" width="100%">
                       <HStack
-                        hAlign={isX2PackEligible ? 'between' : 'end'}
+                        hAlign={isX2PackEligible || isX2PackUsed ? 'between' : 'end'}
                         vAlign="center"
                         gap={1.5}
                         wrap="wrap"
                         width="100%"
                       >
-                        {isX2PackEligible && (
+                        {isX2PackEligible ? (
                           <Token
                             size="md"
                             color="yellow"
                             icon={<Icon icon={Sparkles} size="xsm" />}
                             label={t('topup.x2BadgeLabel')}
                           />
-                        )}
+                        ) : isX2PackUsed ? (
+                          <Token
+                            size="sm"
+                            color="gray"
+                            icon={<Icon icon={Check} size="xsm" />}
+                            label={t('topup.x2PackClaimedBadge')}
+                          />
+                        ) : null}
                         <Token size="md" color={tierToken.color} label={tierToken.label} />
                       </HStack>
 
@@ -1071,21 +1093,31 @@ export const TopUpScreen: React.FC = () => {
                       <Text type="large" weight="bold" hasTabularNumbers>
                         +
                         {(isLoggedIn &&
-                        x2State.isEligible &&
-                        selectedPackForDrawer.gemsAmount > 0
+                        canShowX2Status &&
+                        x2State.isPackEligible(selectedPackForDrawer)
                           ? selectedPackForDrawer.gemsAmount * 2
                           : selectedPackForDrawer.gemsAmount
                         ).toLocaleString('en-US')}{' '}
                         {t('topup.gems')}
                       </Text>
                       {isLoggedIn &&
-                        x2State.isEligible &&
-                        selectedPackForDrawer.gemsAmount > 0 && (
+                        canShowX2Status &&
+                        x2State.isPackEligible(selectedPackForDrawer) && (
                           <Token
                             size="sm"
                             color="yellow"
                             icon={<Icon icon={Sparkles} size="xsm" />}
                             label={t('topup.x2BadgeLabel')}
+                          />
+                        )}
+                      {isLoggedIn &&
+                        canShowX2Status &&
+                        x2State.isPackUsed(selectedPackForDrawer) && (
+                          <Token
+                            size="sm"
+                            color="gray"
+                            icon={<Icon icon={Check} size="xsm" />}
+                            label={t('topup.x2PackClaimedBadge')}
                           />
                         )}
                     </HStack>
@@ -1096,8 +1128,8 @@ export const TopUpScreen: React.FC = () => {
                 </HStack>
 
                 {isLoggedIn &&
-                  x2State.isEligible &&
-                  selectedPackForDrawer.gemsAmount > 0 && (
+                  canShowX2Status &&
+                  x2State.isPackEligible(selectedPackForDrawer) && (
                     <>
                       <Divider />
                       <VStack gap={1.5} width="100%">
@@ -1132,6 +1164,16 @@ export const TopUpScreen: React.FC = () => {
                           {t('topup.x2RuleFootnote')}
                         </Text>
                       </VStack>
+                    </>
+                  )}
+                {isLoggedIn &&
+                  canShowX2Status &&
+                  x2State.isPackUsed(selectedPackForDrawer) && (
+                    <>
+                      <Divider />
+                      <Text type="supporting" size="sm" color="secondary">
+                        {t('topup.x2PackUsedDrawerNote')}
+                      </Text>
                     </>
                   )}
               </VStack>

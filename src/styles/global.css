@@ -726,27 +726,11 @@
       0 20px 44px -16px color-mix(in srgb, var(--color-background-inverted) 32%, transparent);
   }
 
-  .googleLoginSection {
-    position: relative;
-    z-index: 3;
-    isolation: isolate;
-    min-height: 2.75rem;
-  }
-
-  .googleBtnContainer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    z-index: 3;
-    width: 100%;
-    min-height: 2.75rem;
-  }
-
-  .googleBtnContainer iframe {
-    position: relative;
-    z-index: 3;
-    pointer-events: auto !important;
+  .googleMarkIcon {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: block;
+    flex-shrink: 0;
   }
 
   .heroShowcaseCard:hover {
