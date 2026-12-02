@@ -49,6 +49,8 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { Token, type TokenColor } from '@astryxdesign/core/Token';
 import { useAuthStore } from '../../store/authStore';
 import {
+  formatEventRemaining,
+  getX2FirstTopUpState,
   usePortalDataStore,
   type PlayerProfile,
   type TopUpPack,
@@ -118,8 +120,10 @@ export const TopUpScreen: React.FC = () => {
     packs,
     packsLoaded,
     packsErrorType,
+    eventsOverview,
     fetchProfile,
     fetchPacks,
+    fetchEvents,
   } = usePortalDataStore();
   const { profileUpdateTimestamp } = useSyncStore();
   const { t } = useTranslation();
@@ -195,22 +199,29 @@ export const TopUpScreen: React.FC = () => {
     fetchPacks();
     if (isLoggedIn) {
       fetchProfile();
+      fetchEvents();
     }
-  }, [isLoggedIn, fetchPacks, fetchProfile]);
+  }, [isLoggedIn, fetchPacks, fetchProfile, fetchEvents]);
 
   useEffect(() => {
     if (isLoggedIn && profileUpdateTimestamp > 0) {
       fetchProfile();
+      fetchEvents();
     }
-  }, [isLoggedIn, profileUpdateTimestamp, fetchProfile]);
+  }, [isLoggedIn, profileUpdateTimestamp, fetchProfile, fetchEvents]);
 
   useEffect(() => {
     const handleFocus = () => {
-      if (isLoggedIn) fetchProfile();
+      if (isLoggedIn) {
+        fetchProfile();
+        fetchEvents();
+      }
     };
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [isLoggedIn, fetchProfile]);
+  }, [isLoggedIn, fetchProfile, fetchEvents]);
+
+  const x2State = useMemo(() => getX2FirstTopUpState(eventsOverview), [eventsOverview]);
 
   const loadError = useMemo(() => {
     if (!packsErrorType) return null;
@@ -632,6 +643,33 @@ export const TopUpScreen: React.FC = () => {
 
       {/* TIER 3: Modular Storefront Catalog with Animated Tab Panel Transitions */}
       <VStack gap={4} width="100%">
+        {isLoggedIn && x2State.isEligible && (
+          <Banner
+            status="success"
+            title={t('topup.x2BannerTitle')}
+            description={t('topup.x2BannerDesc', {
+              time: formatEventRemaining(x2State.remainingSeconds),
+            })}
+            collapsible={false}
+          />
+        )}
+        {isLoggedIn && x2State.isAlreadyUsed && (
+          <Banner
+            status="info"
+            title={t('topup.x2UsedBannerTitle')}
+            description={t('topup.x2UsedBannerDesc')}
+            collapsible={false}
+          />
+        )}
+        {!isLoggedIn && (
+          <Banner
+            status="info"
+            title={t('topup.x2GuestBannerTitle')}
+            description={t('topup.x2GuestBannerDesc')}
+            collapsible={false}
+          />
+        )}
+
         <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3} width="100%">
           <TabList
             value={activeTab}
@@ -738,6 +776,9 @@ export const TopUpScreen: React.FC = () => {
                 const hiddenCount = Math.max(0, allPills.length - MAX_VISIBLE_CARD_PILLS);
                 const tierToken = getPackTierToken(pkg, bestValuePackId, t);
                 const isBestValue = Boolean(bestValuePackId && pkg.id === bestValuePackId);
+                const isX2PackEligible = Boolean(
+                  isLoggedIn && x2State.isEligible && pkg.gemsAmount > 0
+                );
 
                 return (
                   <Card
@@ -745,10 +786,28 @@ export const TopUpScreen: React.FC = () => {
                     variant="default"
                     padding={5}
                     height="100%"
-                    className={isBestValue ? 'packCard packCardFeatured' : 'packCard'}
+                    className={
+                      isBestValue || isX2PackEligible
+                        ? 'packCard packCardFeatured'
+                        : 'packCard'
+                    }
                   >
                     <VStack gap={4} hAlign="center" height="100%" width="100%">
-                      <HStack hAlign="end" width="100%">
+                      <HStack
+                        hAlign={isX2PackEligible ? 'between' : 'end'}
+                        vAlign="center"
+                        gap={1.5}
+                        wrap="wrap"
+                        width="100%"
+                      >
+                        {isX2PackEligible && (
+                          <Token
+                            size="md"
+                            color="yellow"
+                            icon={<Icon icon={Sparkles} size="xsm" />}
+                            label={t('topup.x2BadgeLabel')}
+                          />
+                        )}
                         <Token size="md" color={tierToken.color} label={tierToken.label} />
                       </HStack>
 
@@ -769,6 +828,17 @@ export const TopUpScreen: React.FC = () => {
                             {t('topup.gems')}
                           </Text>
                         </HStack>
+                        {isX2PackEligible && (
+                          <Token
+                            size="sm"
+                            color="green"
+                            icon={<Icon icon={Zap} size="xsm" />}
+                            label={t('topup.x2BonusLine', {
+                              bonus: pkg.gemsAmount.toLocaleString('en-US'),
+                              total: (pkg.gemsAmount * 2).toLocaleString('en-US'),
+                            })}
+                          />
+                        )}
                       </VStack>
 
                       <VStack
@@ -990,22 +1060,81 @@ export const TopUpScreen: React.FC = () => {
             <Divider />
 
             <Card variant="muted" padding={4} width="100%">
-              <HStack gap={4} vAlign="center">
-                <Center width={80} height={80}>
-                  <GemArt gemsAmount={selectedPackForDrawer.gemsAmount} size={72} />
-                </Center>
-                <VStack gap={1}>
-                  <HStack gap={1.5} vAlign="center">
-                    <Icon icon={Gem} size="sm" color="accent" />
-                    <Text type="large" weight="bold" hasTabularNumbers>
-                      +{selectedPackForDrawer.gemsAmount.toLocaleString('en-US')} {t('topup.gems')}
+              <VStack gap={3} width="100%">
+                <HStack gap={4} vAlign="center">
+                  <Center width={80} height={80}>
+                    <GemArt gemsAmount={selectedPackForDrawer.gemsAmount} size={72} />
+                  </Center>
+                  <VStack gap={1}>
+                    <HStack gap={1.5} vAlign="center" wrap="wrap">
+                      <Icon icon={Gem} size="sm" color="accent" />
+                      <Text type="large" weight="bold" hasTabularNumbers>
+                        +
+                        {(isLoggedIn &&
+                        x2State.isEligible &&
+                        selectedPackForDrawer.gemsAmount > 0
+                          ? selectedPackForDrawer.gemsAmount * 2
+                          : selectedPackForDrawer.gemsAmount
+                        ).toLocaleString('en-US')}{' '}
+                        {t('topup.gems')}
+                      </Text>
+                      {isLoggedIn &&
+                        x2State.isEligible &&
+                        selectedPackForDrawer.gemsAmount > 0 && (
+                          <Token
+                            size="sm"
+                            color="yellow"
+                            icon={<Icon icon={Sparkles} size="xsm" />}
+                            label={t('topup.x2BadgeLabel')}
+                          />
+                        )}
+                    </HStack>
+                    <Text type="supporting" size="sm" color="secondary">
+                      {t('topup.directCreditDesc')}
                     </Text>
-                  </HStack>
-                  <Text type="supporting" size="sm" color="secondary">
-                    {t('topup.directCreditDesc')}
-                  </Text>
-                </VStack>
-              </HStack>
+                  </VStack>
+                </HStack>
+
+                {isLoggedIn &&
+                  x2State.isEligible &&
+                  selectedPackForDrawer.gemsAmount > 0 && (
+                    <>
+                      <Divider />
+                      <VStack gap={1.5} width="100%">
+                        <HStack hAlign="between" vAlign="center" width="100%">
+                          <Text type="supporting" size="sm" color="secondary">
+                            {t('topup.x2DrawerBaseLabel')}
+                          </Text>
+                          <Text size="sm" hasTabularNumbers>
+                            {selectedPackForDrawer.gemsAmount.toLocaleString('en-US')}{' '}
+                            {t('topup.gems')}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between" vAlign="center" width="100%">
+                          <Text type="supporting" size="sm" color="secondary">
+                            {t('topup.x2DrawerBonusLabel')}
+                          </Text>
+                          <Text size="sm" weight="semibold" hasTabularNumbers>
+                            +{selectedPackForDrawer.gemsAmount.toLocaleString('en-US')}{' '}
+                            {t('topup.gems')}
+                          </Text>
+                        </HStack>
+                        <HStack hAlign="between" vAlign="center" width="100%">
+                          <Text size="sm" weight="semibold">
+                            {t('topup.x2DrawerTotalLabel')}
+                          </Text>
+                          <Text size="base" weight="bold" hasTabularNumbers>
+                            {(selectedPackForDrawer.gemsAmount * 2).toLocaleString('en-US')}{' '}
+                            {t('topup.gems')}
+                          </Text>
+                        </HStack>
+                        <Text type="supporting" size="sm" color="secondary">
+                          {t('topup.x2RuleFootnote')}
+                        </Text>
+                      </VStack>
+                    </>
+                  )}
+              </VStack>
             </Card>
 
             {hasPackInclusions(selectedPackForDrawer) && (

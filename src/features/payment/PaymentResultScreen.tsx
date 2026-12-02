@@ -40,6 +40,7 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
     [isSuccess, isInGameSource]
   );
   const [isSyncing, setIsSyncing] = useState<boolean>(Boolean(orderCode));
+  const [x2BonusDetected, setX2BonusDetected] = useState<boolean>(false);
 
   useEffect(() => {
     if (isSuccess) {
@@ -58,9 +59,23 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
       } finally {
         setIsSyncing(false);
         const store = usePortalDataStore.getState();
-        store.fetchProfile();
-        store.fetchHistory();
-        store.fetchNotifications();
+        await Promise.all([
+          store.fetchProfile(),
+          store.fetchHistory(),
+          store.fetchNotifications(),
+          store.fetchEvents(),
+        ]);
+
+        if (isSuccess) {
+          const latestNotifs = usePortalDataStore.getState().notifications;
+          const nowMs = Date.now();
+          const hasRecentX2Notice = latestNotifs.some((n) => {
+            if (!/x2 first top-up bonus/i.test(n.message)) return false;
+            const createdMs = new Date(n.createdAt).getTime();
+            return !Number.isNaN(createdMs) && Math.abs(nowMs - createdMs) <= 5 * 60 * 1000;
+          });
+          setX2BonusDetected(hasRecentX2Notice);
+        }
       }
     };
 
@@ -108,6 +123,15 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
                   </Text>
                 </HStack>
               </Banner>
+            )}
+
+            {isSuccess && !isSyncing && x2BonusDetected && (
+              <Banner
+                status="success"
+                title={t('paymentResult.x2AppliedTitle')}
+                description={t('paymentResult.x2AppliedDesc')}
+                collapsible={false}
+              />
             )}
 
             <Divider />

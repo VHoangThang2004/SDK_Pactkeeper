@@ -52,6 +52,70 @@ export interface NotificationModel {
   read: boolean;
 }
 
+export interface EventItemStateDto {
+  eventKey: string;
+  title: string;
+  eventType: string;
+  isEnabled: boolean;
+  isTimeExpired: boolean;
+  isCompleted: boolean;
+  isVisible: boolean;
+  remainingSeconds: number;
+  startAtUtc?: string | null;
+  endAtUtc?: string | null;
+  cycleNumber: number;
+  x2FirstTopUpUsed: boolean;
+}
+
+export interface PlayerEventsOverviewDto {
+  serverTimeUtc: string;
+  todayDateKey: string;
+  playerLevel: number;
+  playerGems: number;
+  events: EventItemStateDto[];
+}
+
+export interface X2FirstTopUpState {
+  event: EventItemStateDto | null;
+  isEventActive: boolean;
+  isEligible: boolean;
+  isAlreadyUsed: boolean;
+  remainingSeconds: number;
+  cycleNumber: number;
+  endAtUtc: string | null;
+}
+
+export function getX2FirstTopUpState(
+  overview: PlayerEventsOverviewDto | null
+): X2FirstTopUpState {
+  const event =
+    overview?.events?.find((ev) => ev.eventKey === 'x2_first_topup') ?? null;
+  const isEventActive = Boolean(event?.isVisible);
+  const isAlreadyUsed = Boolean(isEventActive && event?.x2FirstTopUpUsed);
+  const isEligible = Boolean(isEventActive && !event?.x2FirstTopUpUsed);
+
+  return {
+    event,
+    isEventActive,
+    isEligible,
+    isAlreadyUsed,
+    remainingSeconds: event?.remainingSeconds ?? 0,
+    cycleNumber: event?.cycleNumber ?? 1,
+    endAtUtc: event?.endAtUtc ?? null,
+  };
+}
+
+export function formatEventRemaining(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  if (safe <= 0) return '0m';
+  const days = Math.floor(safe / 86_400);
+  const hours = Math.floor((safe % 86_400) / 3_600);
+  const minutes = Math.floor((safe % 3_600) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${Math.max(1, minutes)}m`;
+}
+
 const LAST_CHECKOUT_PACK_KEY = 'pactkeeper_last_checkout_pack';
 
 export function saveLastCheckoutPack(pack: TopUpPack): void {
@@ -91,11 +155,15 @@ interface PortalDataState {
   historyLoaded: boolean;
   notifications: NotificationModel[];
   notificationsLoaded: boolean;
+  eventsOverview: PlayerEventsOverviewDto | null;
+  eventsLoaded: boolean;
+  eventsFetchedAt: number;
 
   fetchProfile: () => Promise<void>;
   fetchPacks: () => Promise<void>;
   fetchHistory: () => Promise<void>;
   fetchNotifications: () => Promise<void>;
+  fetchEvents: () => Promise<void>;
   setHistory: (updater: PaymentHistory[] | ((prev: PaymentHistory[]) => PaymentHistory[])) => void;
   setNotifications: (
     updater: NotificationModel[] | ((prev: NotificationModel[]) => NotificationModel[])
@@ -114,6 +182,9 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
   historyLoaded: false,
   notifications: [],
   notificationsLoaded: false,
+  eventsOverview: null,
+  eventsLoaded: false,
+  eventsFetchedAt: 0,
 
   fetchProfile: async () => {
     if (!StorageService.isLoggedIn()) return;
@@ -199,6 +270,23 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
     }
   },
 
+  fetchEvents: async () => {
+    if (!StorageService.isLoggedIn()) return;
+    try {
+      const res = await apiClient.get<PlayerEventsOverviewDto>('/api/events');
+      if (res.data && Array.isArray(res.data.events)) {
+        set({
+          eventsOverview: res.data,
+          eventsLoaded: true,
+          eventsFetchedAt: Date.now(),
+        });
+      }
+    } catch {
+      // Non-blocking: do not disrupt top-up browsing if events endpoint fails
+      set({ eventsLoaded: true });
+    }
+  },
+
   setHistory: (updater) =>
     set((state) => ({
       history: typeof updater === 'function' ? updater(state.history) : updater,
@@ -221,6 +309,9 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
       historyLoaded: false,
       notifications: [],
       notificationsLoaded: false,
+      eventsOverview: null,
+      eventsLoaded: false,
+      eventsFetchedAt: 0,
     });
   },
 }));

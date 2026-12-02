@@ -203,6 +203,21 @@ export const en = {
     emptyCategoryDesc: 'Please check other categories or contact Support.',
     heroEventNotice:
       'Purchases are credited directly to your in-game inventory and mailbox upon PayOS confirmation.',
+    x2BannerTitle: 'X2 First Top-Up Bonus Active',
+    x2BannerDesc:
+      'Get 2× Gems automatically on your first completed Gem purchase during this event (once per account across Web & In-Game). Ends in {time}.',
+    x2UsedBannerTitle: 'X2 First Top-Up Bonus Already Claimed',
+    x2UsedBannerDesc:
+      'Your account has already used the X2 First Top-Up bonus for this event. Standard pack Gems apply until the next event opens.',
+    x2GuestBannerTitle: 'X2 First Top-Up Event Available',
+    x2GuestBannerDesc:
+      'Sign in to check whether your account is eligible for 2× Gems on your first top-up.',
+    x2BadgeLabel: 'X2 FIRST TOP-UP',
+    x2BonusLine: '+{bonus} Bonus (Total {total} Gems)',
+    x2DrawerBaseLabel: 'Base Pack Gems',
+    x2DrawerBonusLabel: 'X2 First Top-Up Bonus',
+    x2DrawerTotalLabel: 'Total Gems Expected',
+    x2RuleFootnote: 'Applied once per account on your first completed Gem purchase during the event.',
   },
   history: {
     title: 'Order History',
@@ -397,6 +412,12 @@ export const en = {
     free: '0 VND (Free)',
     paymentSummary: 'Payment Summary',
     gemsGranted: 'Gems Granted',
+    baseGems: 'Base Gems',
+    x2FirstTopUpBonus: 'X2 First Top-Up Bonus',
+    totalGemsExpected: 'Total Gems Expected',
+    x2CheckoutNoticeTitle: 'X2 First Top-Up Bonus Eligible',
+    x2CheckoutNoticeDesc:
+      'Completing this order as your first top-up during the event automatically grants +{bonus} bonus Gems ({total} Gems total).',
     bonusItems: 'Bonus Items',
     itemsIncluded: '{count} Items Included',
     heroPrefix: 'Hero',
@@ -457,6 +478,9 @@ export const en = {
     inGameNoticeTitle: 'In-Game Purchase Session',
     inGameNoticeDesc:
       'This transaction was initiated from the Pactkeeper game client. Please return to the game window to check your updated Gems or start a new top-up.',
+    x2AppliedTitle: 'X2 First Top-Up Bonus Applied!',
+    x2AppliedDesc:
+      'Double Gems from the X2 First Top-Up event were credited to your account. Check Notifications for the exact Gem breakdown.',
   },
   auth: {
     signInTitle: 'Player Sign In',
