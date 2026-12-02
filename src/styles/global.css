@@ -726,13 +726,6 @@
       0 20px 44px -16px color-mix(in srgb, var(--color-background-inverted) 32%, transparent);
   }
 
-  .googleMarkIcon {
-    width: 1.25rem;
-    height: 1.25rem;
-    display: block;
-    flex-shrink: 0;
-  }
-
   .heroShowcaseCard:hover {
     transform: translateY(-3px);
     border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border));

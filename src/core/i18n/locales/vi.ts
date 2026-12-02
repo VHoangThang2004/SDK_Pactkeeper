@@ -496,10 +496,6 @@ export const vi: TranslationSchema = {
     signInSubtitle:
       'Đăng nhập Pactkeeper để xác thực UID, nạp Gem và theo dõi lịch sử giao dịch của bạn.',
     googleSignIn: 'Đăng nhập với Google',
-    googleAuthenticating: 'Đang xác thực tài khoản Google...',
-    googleClientMissingError: 'Chưa cấu hình Google Sign-In cho môi trường này.',
-    googleRedirectSessionError:
-      'Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
     googleCancelledError: 'Đăng nhập Google thất bại hoặc đã bị hủy.',
     googleErrorFallback: 'Lỗi đăng nhập Google. Vui lòng thử lại.',
     loginErrorFallback: 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin tài khoản.',

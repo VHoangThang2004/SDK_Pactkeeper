@@ -494,10 +494,6 @@ export const en = {
     signInSubtitle:
       'Sign in to Pactkeeper to verify your Player ID, top up gems, and track your orders.',
     googleSignIn: 'Sign in with Google',
-    googleAuthenticating: 'Verifying your Google account...',
-    googleClientMissingError: 'Google Sign-In is not configured for this environment.',
-    googleRedirectSessionError:
-      'Google sign-in session expired or could not be verified. Please try again.',
     googleCancelledError: 'Google sign-in was cancelled or failed.',
     googleErrorFallback: 'Google sign-in error. Please try again.',
     loginErrorFallback: 'Sign-in failed. Please verify your credentials.',
