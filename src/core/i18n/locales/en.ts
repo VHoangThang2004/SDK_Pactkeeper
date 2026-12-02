@@ -487,6 +487,17 @@ export const en = {
     signInSubtitle:
       'Sign in to Pactkeeper to verify your Player ID, top up gems, and track your orders.',
     googleSignIn: 'Sign in with Google',
+    googleDirectSignIn: 'Continue with Google (Direct Mode)',
+    googleNotClickableAction: 'Google button not responding? Sign in directly',
+    googleLoadingButton: 'Loading Google Sign-In...',
+    googleAuthenticating: 'Verifying your Google account...',
+    googleBlockedTitle: 'Google Button Interrupted by Browser Extension',
+    googleBlockedDesc:
+      'An ad blocker, privacy shield, or popup blocker may be blocking the embedded Google button. Use Direct Mode below to sign in without extensions interfering, or pause your ad blocker for this site.',
+    googleRetryEmbedded: 'Retry Embedded Google Button',
+    googleClientMissingError: 'Google Sign-In is not configured for this environment.',
+    googleRedirectSessionError:
+      'Google sign-in session expired or could not be verified. Please try again.',
     googleCancelledError: 'Google sign-in was cancelled or failed.',
     googleErrorFallback: 'Google sign-in error. Please try again.',
     loginErrorFallback: 'Sign-in failed. Please verify your credentials.',
