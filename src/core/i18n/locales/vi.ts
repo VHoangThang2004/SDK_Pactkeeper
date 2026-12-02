@@ -489,14 +489,7 @@ export const vi: TranslationSchema = {
     signInSubtitle:
       'Đăng nhập Pactkeeper để xác thực UID, nạp Gem và theo dõi lịch sử giao dịch của bạn.',
     googleSignIn: 'Đăng nhập với Google',
-    googleDirectSignIn: 'Đăng nhập Google (Chế độ trực tiếp)',
-    googleNotClickableAction: 'Không bấm được nút Google? Đăng nhập trực tiếp',
-    googleLoadingButton: 'Đang tải nút đăng nhập Google...',
     googleAuthenticating: 'Đang xác thực tài khoản Google...',
-    googleBlockedTitle: 'Nút Google Bị Tiện Ích Trình Duyệt Làm Gián Đoạn',
-    googleBlockedDesc:
-      'Tiện ích chặn quảng cáo (AdBlock, uBlock, Brave Shields...) hoặc trình chặn popup có thể đang chặn nút Google nhúng. Hãy dùng Chế độ trực tiếp bên dưới để đăng nhập ngay, hoặc tạm tắt chặn quảng cáo trên trang này.',
-    googleRetryEmbedded: 'Thử Tải Lại Nút Google Nhúng',
     googleClientMissingError: 'Chưa cấu hình Google Sign-In cho môi trường này.',
     googleRedirectSessionError:
       'Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
