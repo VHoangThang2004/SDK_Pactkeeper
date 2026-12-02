@@ -205,19 +205,23 @@ export const en = {
       'Purchases are credited directly to your in-game inventory and mailbox upon PayOS confirmation.',
     x2BannerTitle: 'X2 First Top-Up Bonus Active',
     x2BannerDesc:
-      'Get 2× Gems automatically on your first completed Gem purchase during this event (once per account across Web & In-Game). Ends in {time}.',
-    x2UsedBannerTitle: 'X2 First Top-Up Bonus Already Claimed',
+      'Get 2× Gems automatically on your first completed purchase of each Gem pack ({eligible}/{total} packs still eligible). Subsequent purchases of the same pack grant standard Gems. Ends in {time}.',
+    x2UsedBannerTitle: 'All X2 First Top-Up Packs Claimed',
     x2UsedBannerDesc:
-      'Your account has already used the X2 First Top-Up bonus for this event. Standard pack Gems apply until the next event opens.',
+      'Your account has claimed the X2 First Top-Up bonus on all eligible Gem packs in this event. Standard pack Gems apply until the next event opens.',
     x2GuestBannerTitle: 'X2 First Top-Up Event Available',
     x2GuestBannerDesc:
-      'Sign in to check whether your account is eligible for 2× Gems on your first top-up.',
+      'Sign in to see which Gem packs are still eligible for 2× Gems on your first purchase of each pack.',
     x2BadgeLabel: 'X2 FIRST TOP-UP',
+    x2PackClaimedBadge: 'X2 Claimed',
     x2BonusLine: '+{bonus} Bonus (Total {total} Gems)',
     x2DrawerBaseLabel: 'Base Pack Gems',
     x2DrawerBonusLabel: 'X2 First Top-Up Bonus',
     x2DrawerTotalLabel: 'Total Gems Expected',
-    x2RuleFootnote: 'Applied once per account on your first completed Gem purchase during the event.',
+    x2RuleFootnote:
+      'Applied once per pack on your first completed purchase during this event. Buying this pack again grants standard Gems.',
+    x2PackUsedDrawerNote:
+      'You have already claimed the X2 first-purchase bonus for this pack. Other unpurchased Gem packs remain eligible for X2.',
   },
   history: {
     title: 'Order History',
@@ -417,7 +421,10 @@ export const en = {
     totalGemsExpected: 'Total Gems Expected',
     x2CheckoutNoticeTitle: 'X2 First Top-Up Bonus Eligible',
     x2CheckoutNoticeDesc:
-      'Completing this order as your first top-up during the event automatically grants +{bonus} bonus Gems ({total} Gems total).',
+      'Completing your first purchase of this pack during the event automatically grants +{bonus} bonus Gems ({total} Gems total).',
+    x2CheckoutUsedForPackTitle: 'Standard Gems for This Pack',
+    x2CheckoutUsedForPackDesc:
+      'You already claimed the X2 first-purchase bonus on this pack. This order grants standard Gems; other unpurchased packs still receive X2.',
     bonusItems: 'Bonus Items',
     itemsIncluded: '{count} Items Included',
     heroPrefix: 'Hero',

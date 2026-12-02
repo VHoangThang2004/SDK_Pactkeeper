@@ -32,14 +32,20 @@ export interface TopUpPack {
   resolvedWeaponNames?: string[];
   resolvedTrinketNames?: string[];
   isAvailable?: boolean;
+  /** Optional per-pack X2 flags if backend exposes them on TopUpPackDto */
+  x2FirstTopUpUsed?: boolean;
+  isX2Eligible?: boolean;
 }
 
 export interface PaymentHistory extends Record<string, unknown> {
+  id?: string;
   orderCode: string;
   amount: number;
   gemsAmount: number;
   status: string;
   createdAt: string;
+  confirmedAt?: string | null;
+  topUpPackId?: string | null;
   checkoutUrl?: string;
 }
 
@@ -65,6 +71,8 @@ export interface EventItemStateDto {
   endAtUtc?: string | null;
   cycleNumber: number;
   x2FirstTopUpUsed: boolean;
+  /** Per-pack X2 usage list (pack IDs that already claimed X2 in the current cycle) */
+  x2UsedPackIds?: string[] | null;
 }
 
 export interface PlayerEventsOverviewDto {
@@ -79,29 +87,108 @@ export interface X2FirstTopUpState {
   event: EventItemStateDto | null;
   isEventActive: boolean;
   isEligible: boolean;
-  isAlreadyUsed: boolean;
+  isAllPacksUsed: boolean;
+  isBackendPerPackSynced: boolean;
+  usedPackIds: Set<string>;
+  eligiblePackCount: number;
+  totalGemPackCount: number;
   remainingSeconds: number;
   cycleNumber: number;
   endAtUtc: string | null;
+  isPackEligible: (pack: TopUpPack | null | undefined) => boolean;
+  isPackUsed: (pack: TopUpPack | null | undefined) => boolean;
 }
 
+const COMPLETED_PAYMENT_STATUSES = new Set(['PAID', 'CONFIRMED']);
+
 export function getX2FirstTopUpState(
-  overview: PlayerEventsOverviewDto | null
+  overview: PlayerEventsOverviewDto | null,
+  packs: TopUpPack[] = [],
+  history: PaymentHistory[] = []
 ): X2FirstTopUpState {
   const event =
     overview?.events?.find((ev) => ev.eventKey === 'x2_first_topup') ?? null;
   const isEventActive = Boolean(event?.isVisible);
-  const isAlreadyUsed = Boolean(isEventActive && event?.x2FirstTopUpUsed);
-  const isEligible = Boolean(isEventActive && !event?.x2FirstTopUpUsed);
+
+  const usedPackIds = new Set<string>();
+  let isBackendPerPackSynced = false;
+
+  if (Array.isArray(event?.x2UsedPackIds)) {
+    // Priority 1: Authoritative per-pack list returned by GET /api/events
+    isBackendPerPackSynced = true;
+    for (const id of event.x2UsedPackIds) {
+      if (typeof id === 'string' && id.trim().length > 0) {
+        usedPackIds.add(id.trim());
+      }
+    }
+  } else if (
+    packs.some(
+      (p) =>
+        typeof p.x2FirstTopUpUsed === 'boolean' || typeof p.isX2Eligible === 'boolean'
+    )
+  ) {
+    // Priority 2: Explicit per-pack flags returned on GET /api/topuppack
+    isBackendPerPackSynced = true;
+    for (const p of packs) {
+      if (p.x2FirstTopUpUsed === true || p.isX2Eligible === false) {
+        usedPackIds.add(p.id);
+      }
+    }
+  } else if (isEventActive && history.length > 0) {
+    // Priority 3: Derive per-pack first purchase from completed orders (topUpPackId) within event window
+    const startMs = event?.startAtUtc ? Date.parse(event.startAtUtc) : Number.NaN;
+    const endMs = event?.endAtUtc ? Date.parse(event.endAtUtc) : Number.NaN;
+
+    for (const tx of history) {
+      const normalizedStatus = (tx.status || '').trim().toUpperCase();
+      if (!COMPLETED_PAYMENT_STATUSES.has(normalizedStatus)) continue;
+      const packId = typeof tx.topUpPackId === 'string' ? tx.topUpPackId.trim() : '';
+      if (!packId) continue;
+
+      const txTimeMs = Date.parse(tx.confirmedAt || tx.createdAt || '');
+      if (!Number.isNaN(startMs) && !Number.isNaN(txTimeMs) && txTimeMs < startMs) {
+        continue;
+      }
+      if (!Number.isNaN(endMs) && !Number.isNaN(txTimeMs) && txTimeMs > endMs) {
+        continue;
+      }
+
+      usedPackIds.add(packId);
+    }
+  }
+
+  const isPackUsed = (pack: TopUpPack | null | undefined): boolean =>
+    Boolean(isEventActive && pack && pack.gemsAmount > 0 && usedPackIds.has(pack.id));
+
+  const isPackEligible = (pack: TopUpPack | null | undefined): boolean =>
+    Boolean(isEventActive && pack && pack.gemsAmount > 0 && !usedPackIds.has(pack.id));
+
+  const gemPacks = packs.filter((p) => p.gemsAmount > 0);
+  const totalGemPackCount = gemPacks.length;
+  const eligiblePackCount = isEventActive
+    ? gemPacks.filter((p) => !usedPackIds.has(p.id)).length
+    : 0;
+  const isAllPacksUsed = Boolean(
+    isEventActive && totalGemPackCount > 0 && eligiblePackCount === 0
+  );
+  const isEligible = Boolean(
+    isEventActive && (totalGemPackCount === 0 ? true : eligiblePackCount > 0)
+  );
 
   return {
     event,
     isEventActive,
     isEligible,
-    isAlreadyUsed,
+    isAllPacksUsed,
+    isBackendPerPackSynced,
+    usedPackIds,
+    eligiblePackCount,
+    totalGemPackCount,
     remainingSeconds: event?.remainingSeconds ?? 0,
     cycleNumber: event?.cycleNumber ?? 1,
     endAtUtc: event?.endAtUtc ?? null,
+    isPackEligible,
+    isPackUsed,
   };
 }
 

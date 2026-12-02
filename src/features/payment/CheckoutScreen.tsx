@@ -52,19 +52,35 @@ export const CheckoutScreen: React.FC = () => {
   const { t, isVietnamese } = useTranslation();
 
   const { isLoggedIn, username, playerId } = useAuthStore();
-  const { eventsOverview, eventsLoaded, fetchEvents } = usePortalDataStore();
+  const {
+    packs,
+    history,
+    historyLoaded,
+    eventsOverview,
+    eventsLoaded,
+    fetchHistory,
+    fetchEvents,
+  } = usePortalDataStore();
   const openLegal = useLegalModalStore((s) => s.openLegal);
   const [isLoading, setIsLoading] = useState(false);
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isLoggedIn && !eventsLoaded) {
+    if (!isLoggedIn) return;
+    if (!eventsLoaded) {
       fetchEvents();
     }
-  }, [isLoggedIn, eventsLoaded, fetchEvents]);
+    if (!historyLoaded) {
+      fetchHistory();
+    }
+  }, [isLoggedIn, eventsLoaded, historyLoaded, fetchEvents, fetchHistory]);
 
-  const x2State = useMemo(() => getX2FirstTopUpState(eventsOverview), [eventsOverview]);
+  const x2State = useMemo(
+    () => getX2FirstTopUpState(eventsOverview, packs, history),
+    [eventsOverview, packs, history]
+  );
+  const canEvaluateX2 = x2State.isBackendPerPackSynced || historyLoaded;
 
   if (!pack) {
     return (
@@ -94,7 +110,12 @@ export const CheckoutScreen: React.FC = () => {
   const trinketList = pack.trinketNames || pack.resolvedTrinketNames || [];
   const totalInclusions = unitList.length + weaponList.length + trinketList.length;
   const hasInclusions = totalInclusions > 0;
-  const isX2Applicable = Boolean(isLoggedIn && x2State.isEligible && pack.gemsAmount > 0);
+  const isX2Applicable = Boolean(
+    isLoggedIn && canEvaluateX2 && x2State.isPackEligible(pack)
+  );
+  const isX2AlreadyUsedForPack = Boolean(
+    isLoggedIn && canEvaluateX2 && x2State.isPackUsed(pack)
+  );
   const totalGemsExpected = isX2Applicable ? pack.gemsAmount * 2 : pack.gemsAmount;
 
   const handlePay = async () => {
@@ -376,6 +397,15 @@ export const CheckoutScreen: React.FC = () => {
                     bonus: pack.gemsAmount.toLocaleString('en-US'),
                     total: totalGemsExpected.toLocaleString('en-US'),
                   })}
+                  collapsible={false}
+                />
+              )}
+
+              {isX2AlreadyUsedForPack && (
+                <Banner
+                  status="info"
+                  title={t('checkout.x2CheckoutUsedForPackTitle')}
+                  description={t('checkout.x2CheckoutUsedForPackDesc')}
                   collapsible={false}
                 />
               )}
