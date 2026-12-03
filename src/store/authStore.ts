@@ -21,6 +21,7 @@ interface AuthState {
   authPrompt: AuthPromptPayload | null;
   login: (token: string, username: string, playerId: string, role: string) => void;
   logout: () => void;
+  updateUsername: (username: string) => void;
   setPendingRedirect: (redirect: PendingRedirect | null) => void;
   openAuthPrompt: (payload: AuthPromptPayload) => void;
   closeAuthPrompt: () => void;
@@ -52,6 +53,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   setPendingRedirect: (redirect) => set({ pendingRedirect: redirect }),
+
+  updateUsername: (username) => {
+    StorageService.setUsername(username);
+    set({ username });
+  },
 
   openAuthPrompt: (payload) => set({ authPrompt: payload }),
 

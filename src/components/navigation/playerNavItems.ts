@@ -1,4 +1,4 @@
-import { Gem, ScrollText, Mail, MessageSquare, type LucideIcon } from 'lucide-react';
+import { Gem, ScrollText, Mail, LifeBuoy, MessageSquare, type LucideIcon } from 'lucide-react';
 import { useTranslation } from '../../core/i18n';
 
 export interface PlayerNavItem {
@@ -35,6 +35,12 @@ export const usePlayerNavItems = (): PlayerNavItem[] => {
       requiresAuth: true,
       authPromptTitle: t('nav.missivesAuthTitle'),
       authPromptMessage: t('nav.missivesAuthDesc'),
+    },
+    {
+      path: '/profile/help',
+      icon: LifeBuoy,
+      label: t('nav.helpCenter'),
+      requiresAuth: false,
     },
     {
       path: '/profile/support',

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -10,6 +10,7 @@ import {
   Sun,
   Languages,
 } from 'lucide-react';
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -26,30 +27,20 @@ import { useAuthStore } from '../../store/authStore';
 import { useLegalModalStore } from '../../store/legalModalStore';
 import { useTranslation } from '../../core/i18n';
 import { loginUseCase, loginWithGoogleUseCase } from './di';
-import {
-  clearCachedGoogleRedirectCallback,
-  consumeGoogleRedirectCallback,
-  startGoogleRedirectLogin,
-} from './googleOAuthRedirect';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 export const LoginScreen: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleAuthenticating, setIsGoogleAuthenticating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usePasswordLogin, setUsePasswordLogin] = useState(false);
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
 
-  const { login, pendingRedirect, setPendingRedirect } = useAuthStore();
+  const { login, setPendingRedirect } = useAuthStore();
   const openLegal = useLegalModalStore((s) => s.openLegal);
   const { mode, toggleMode } = useThemeMode();
   const { t, isVietnamese, toggleLanguage } = useTranslation();
   const navigate = useNavigate();
-
-  const redirectProcessedRef = useRef(false);
 
   const gameScenes = useMemo(
     () => [
@@ -82,73 +73,6 @@ export const LoginScreen: React.FC = () => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const loginWithGoogleMutation = useCallback(
-    async (idToken: string | undefined) => {
-      setIsGoogleAuthenticating(true);
-      setIsLoading(true);
-      setError(null);
-      try {
-        const user = await loginWithGoogleUseCase.execute(idToken);
-        login(user.token, user.username, user.playerId, user.role);
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : t('auth.googleErrorFallback'));
-      } finally {
-        setIsGoogleAuthenticating(false);
-        setIsLoading(false);
-      }
-    },
-    [login, t]
-  );
-
-  // Process returning Google OIDC callback (/login#id_token=...)
-  useEffect(() => {
-    if (redirectProcessedRef.current) return;
-
-    const callbackResult = consumeGoogleRedirectCallback();
-    if (callbackResult.status === 'none') return;
-
-    redirectProcessedRef.current = true;
-
-    if (callbackResult.status === 'error') {
-      clearCachedGoogleRedirectCallback();
-      if (callbackResult.code === 'cancelled') {
-        setError(t('auth.googleCancelledError'));
-      } else if (
-        callbackResult.code === 'invalid_state' ||
-        callbackResult.code === 'invalid_nonce'
-      ) {
-        setError(t('auth.googleRedirectSessionError'));
-      } else {
-        setError(callbackResult.detail || t('auth.googleErrorFallback'));
-      }
-      return;
-    }
-
-    if (callbackResult.pendingRedirect) {
-      setPendingRedirect(callbackResult.pendingRedirect);
-    }
-
-    void loginWithGoogleMutation(callbackResult.idToken).finally(() => {
-      clearCachedGoogleRedirectCallback();
-    });
-  }, [loginWithGoogleMutation, setPendingRedirect, t]);
-
-  const handleGoogleSignIn = () => {
-    setError(null);
-    if (!GOOGLE_CLIENT_ID) {
-      setError(t('auth.googleClientMissingError'));
-      return;
-    }
-
-    try {
-      setIsGoogleAuthenticating(true);
-      startGoogleRedirectLogin(GOOGLE_CLIENT_ID, pendingRedirect);
-    } catch (err: unknown) {
-      setIsGoogleAuthenticating(false);
-      setError(err instanceof Error ? err.message : t('auth.googleErrorFallback'));
-    }
-  };
-
   const handleBrowseAsGuest = () => {
     setPendingRedirect(null);
     navigate('/profile/topup');
@@ -163,7 +87,24 @@ export const LoginScreen: React.FC = () => {
       const user = await loginUseCase.execute(username, password);
       login(user.token, user.username, user.playerId, user.role);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('auth.loginErrorFallback'));
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('auth.loginErrorFallback')
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loginWithGoogleMutation = async (idToken: string | undefined) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const user = await loginWithGoogleUseCase.execute(idToken);
+      login(user.token, user.username, user.playerId, user.role);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.googleErrorFallback'));
     } finally {
       setIsLoading(false);
     }
@@ -188,13 +129,7 @@ export const LoginScreen: React.FC = () => {
       </VStack>
       <VStack className="loginBgScrim" />
 
-      <VStack
-        gap={3}
-        width="100%"
-        maxWidth={520}
-        hAlign="center"
-        className="loginForeground pageMotionWrap"
-      >
+      <VStack gap={3} width="100%" maxWidth={520} hAlign="center" className="loginForeground pageMotionWrap">
         <Card variant="default" elevation="med" padding={5} width="100%" className="loginCard">
           <VStack gap={4} width="100%">
             {/* Top Utility Controls inside card for guaranteed contrast */}
@@ -223,14 +158,7 @@ export const LoginScreen: React.FC = () => {
               <Heading level={1} justify="center" weight="bold">
                 PACTKEEPER
               </Heading>
-              <Text
-                type="body"
-                size="base"
-                weight="medium"
-                color="secondary"
-                justify="center"
-                display="block"
-              >
+              <Text type="body" size="base" weight="medium" color="secondary" justify="center" display="block">
                 {t('common.tagline')}
               </Text>
             </VStack>
@@ -244,27 +172,21 @@ export const LoginScreen: React.FC = () => {
 
               {!usePasswordLogin ? (
                 <VStack gap={4} width="100%">
-                  <Button
-                    label={
-                      isGoogleAuthenticating
-                        ? t('auth.googleAuthenticating')
-                        : t('auth.googleSignIn')
-                    }
-                    variant="primary"
-                    size="lg"
-                    width="100%"
-                    icon={
-                      <img
-                        src="/google-g.svg"
-                        alt=""
-                        aria-hidden="true"
-                        className="googleMarkIcon"
+                  <Center width="100%">
+                    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
+                      <GoogleLogin
+                        onSuccess={(credentialResponse) =>
+                          loginWithGoogleMutation(credentialResponse.credential)
+                        }
+                        onError={() => setError(t('auth.googleCancelledError'))}
+                        useOneTap
+                        size="large"
+                        theme={mode === 'dark' ? 'filled_black' : 'outline'}
+                        text="signin_with"
+                        shape="pill"
                       />
-                    }
-                    isLoading={isGoogleAuthenticating}
-                    isDisabled={isGoogleAuthenticating}
-                    onClick={handleGoogleSignIn}
-                  />
+                    </GoogleOAuthProvider>
+                  </Center>
 
                   <HStack gap={3} vAlign="center" width="100%">
                     <Divider />
@@ -336,12 +258,7 @@ export const LoginScreen: React.FC = () => {
               )}
 
               {error && (
-                <Banner
-                  status="error"
-                  title={t('auth.signInFailedTitle')}
-                  description={error}
-                  role="alert"
-                />
+                <Banner status="error" title={t('auth.signInFailedTitle')} description={error} role="alert" />
               )}
 
               <Divider />

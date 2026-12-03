@@ -58,6 +58,67 @@ export interface NotificationModel {
   read: boolean;
 }
 
+export interface PublicSystemConfigDto {
+  maintenanceMode: boolean;
+  maintenanceTitle?: string | null;
+  maintenanceMessage?: string | null;
+  maintenanceEstimatedEndUtc?: string | null;
+  enableRankedQueue: boolean;
+  enableFriendlyMatches: boolean;
+  enableGachaSummons: boolean;
+  enableTopUpStore: boolean;
+  updatedAt?: string | null;
+}
+
+export interface GameVersionDto {
+  latestVersion?: string | null;
+  minSupportedVersion?: string | null;
+  downloadUrl?: string | null;
+  patchNotes?: string | null;
+  updatedAt?: string | null;
+}
+
+export type SupportTicketStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING_RATING' | 'RESOLVED';
+
+export type SupportTicketCategory =
+  | 'BUG'
+  | 'REPORT_PLAYER'
+  | 'ACCOUNT_APPEAL'
+  | 'PAYMENT'
+  | 'FEEDBACK';
+
+export interface SupportTicketDto {
+  id: string;
+  ticketCode: string;
+  playerId: string;
+  playerName: string;
+  category: SupportTicketCategory | string;
+  subCategory?: string;
+  subject: string;
+  description: string;
+  targetReference?: string;
+  clientVersion?: string;
+  attachmentUrl?: string;
+  status: SupportTicketStatus | string;
+  adminResponse?: string;
+  handledBy?: string;
+  rating?: number | null;
+  ratingComment?: string;
+  ratedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt?: string | null;
+}
+
+export interface PlayerTicketsOverviewDto {
+  activeCount: number;
+  openCount: number;
+  inProgressCount: number;
+  waitingRatingCount: number;
+  resolvedCount: number;
+  tickets: SupportTicketDto[];
+}
+
 export interface EventItemStateDto {
   eventKey: string;
   title: string;
@@ -245,12 +306,23 @@ interface PortalDataState {
   eventsOverview: PlayerEventsOverviewDto | null;
   eventsLoaded: boolean;
   eventsFetchedAt: number;
+  systemConfig: PublicSystemConfigDto | null;
+  systemConfigLoaded: boolean;
+  gameVersion: GameVersionDto | null;
+  gameVersionLoaded: boolean;
+  ticketsOverview: PlayerTicketsOverviewDto | null;
+  ticketsLoaded: boolean;
 
   fetchProfile: () => Promise<void>;
   fetchPacks: () => Promise<void>;
   fetchHistory: () => Promise<void>;
   fetchNotifications: () => Promise<void>;
   fetchEvents: () => Promise<void>;
+  fetchSystemConfig: () => Promise<void>;
+  fetchGameVersion: () => Promise<void>;
+  fetchTickets: () => Promise<void>;
+  upsertTicket: (ticket: SupportTicketDto) => void;
+  setProfileUsername: (username: string) => void;
   setHistory: (updater: PaymentHistory[] | ((prev: PaymentHistory[]) => PaymentHistory[])) => void;
   setNotifications: (
     updater: NotificationModel[] | ((prev: NotificationModel[]) => NotificationModel[])
@@ -272,6 +344,12 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
   eventsOverview: null,
   eventsLoaded: false,
   eventsFetchedAt: 0,
+  systemConfig: null,
+  systemConfigLoaded: false,
+  gameVersion: null,
+  gameVersionLoaded: false,
+  ticketsOverview: null,
+  ticketsLoaded: false,
 
   fetchProfile: async () => {
     if (!StorageService.isLoggedIn()) return;
@@ -374,6 +452,81 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
     }
   },
 
+  fetchSystemConfig: async () => {
+    try {
+      const res = await apiClient.get<PublicSystemConfigDto>('/api/system/config');
+      if (res.data) {
+        set({
+          systemConfig: res.data,
+          systemConfigLoaded: true,
+        });
+      }
+    } catch {
+      set({ systemConfigLoaded: true });
+    }
+  },
+
+  fetchGameVersion: async () => {
+    try {
+      const res = await apiClient.get<GameVersionDto>('/api/system/version');
+      if (res.data) {
+        set({
+          gameVersion: res.data,
+          gameVersionLoaded: true,
+        });
+      }
+    } catch {
+      set({ gameVersionLoaded: true });
+    }
+  },
+
+  fetchTickets: async () => {
+    if (!StorageService.isLoggedIn()) return;
+    try {
+      const res = await apiClient.get<PlayerTicketsOverviewDto>('/api/support/tickets/my');
+      if (res.data && Array.isArray(res.data.tickets)) {
+        set({
+          ticketsOverview: res.data,
+          ticketsLoaded: true,
+        });
+      }
+    } catch {
+      set({ ticketsLoaded: true });
+    }
+  },
+
+  upsertTicket: (ticket) =>
+    set((state) => {
+      const existing = state.ticketsOverview?.tickets ?? [];
+      const found = existing.some((t) => t.id === ticket.id);
+      const merged = found
+        ? existing.map((t) => (t.id === ticket.id ? ticket : t))
+        : [ticket, ...existing];
+      const sorted = [...merged].sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+      const openCount = sorted.filter((t) => t.status === 'OPEN').length;
+      const inProgressCount = sorted.filter((t) => t.status === 'IN_PROGRESS').length;
+      const waitingRatingCount = sorted.filter((t) => t.status === 'WAITING_RATING').length;
+      const resolvedCount = sorted.filter((t) => t.status === 'RESOLVED').length;
+      return {
+        ticketsOverview: {
+          activeCount: openCount + inProgressCount,
+          openCount,
+          inProgressCount,
+          waitingRatingCount,
+          resolvedCount,
+          tickets: sorted,
+        },
+        ticketsLoaded: true,
+      };
+    }),
+
+  setProfileUsername: (username) =>
+    set((state) => ({
+      profile: state.profile ? { ...state.profile, username } : state.profile,
+    })),
+
   setHistory: (updater) =>
     set((state) => ({
       history: typeof updater === 'function' ? updater(state.history) : updater,
@@ -399,6 +552,8 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
       eventsOverview: null,
       eventsLoaded: false,
       eventsFetchedAt: 0,
+      ticketsOverview: null,
+      ticketsLoaded: false,
     });
   },
 }));
