@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Paperclip,
   ShieldCheck,
   HelpCircle,
+  LifeBuoy,
   Receipt,
   Clock,
   Send,
@@ -37,6 +38,7 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
 
 export const CounselThreadView: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const showToast = useToast();
   const { setHasUnreadCounsel } = useSyncStore();
   const { history, historyLoaded, fetchHistory } = usePortalDataStore();
@@ -63,14 +65,25 @@ export const CounselThreadView: React.FC = () => {
   }, [historyLoaded, fetchHistory]);
 
   useEffect(() => {
-    const prefillOrderCode = (location.state as { prefillOrderCode?: string } | null)
-      ?.prefillOrderCode;
-    if (prefillOrderCode && prefilledRef.current !== prefillOrderCode) {
-      prefilledRef.current = prefillOrderCode;
+    const state = location.state as {
+      prefillOrderCode?: string;
+      prefillText?: string;
+    } | null;
+
+    const prefillOrderCode = state?.prefillOrderCode;
+    if (prefillOrderCode && prefilledRef.current !== `order:${prefillOrderCode}`) {
+      prefilledRef.current = `order:${prefillOrderCode}`;
       setInputText((prev) => {
         const tag = `[TXN-${prefillOrderCode}] `;
         return prev.includes(prefillOrderCode) ? prev : `${tag}${prev}`;
       });
+      return;
+    }
+
+    const prefillText = state?.prefillText?.trim();
+    if (prefillText && prefilledRef.current !== `text:${prefillText}`) {
+      prefilledRef.current = `text:${prefillText}`;
+      setInputText((prev) => (prev.trim().length > 0 ? prev : `${prefillText} `));
     }
   }, [location.state]);
 
@@ -542,6 +555,17 @@ export const CounselThreadView: React.FC = () => {
                 </Text>
               </Collapsible>
             </CollapsibleGroup>
+
+            <Divider />
+
+            <Button
+              variant="secondary"
+              size="sm"
+              width="100%"
+              icon={<Icon icon={LifeBuoy} size="xsm" />}
+              label={t('helpCenter.openFullHelpCenter')}
+              onClick={() => navigate('/profile/help')}
+            />
           </VStack>
         </Card>
       </VStack>

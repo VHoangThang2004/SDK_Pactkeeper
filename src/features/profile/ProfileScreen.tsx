@@ -24,6 +24,11 @@ export const ProfileScreen: React.FC = () => {
           title: t('pages.missivesTitle'),
           subtitle: t('pages.missivesSubtitle'),
         };
+      case '/profile/help':
+        return {
+          title: t('pages.helpTitle'),
+          subtitle: t('pages.helpSubtitle'),
+        };
       case '/profile/support':
         return {
           title: t('pages.supportTitle'),

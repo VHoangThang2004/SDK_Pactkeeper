@@ -13,6 +13,7 @@ import {
   Copy,
   Receipt,
   Mail,
+  LifeBuoy,
   MessageSquare,
   Languages,
 } from 'lucide-react';
@@ -322,6 +323,12 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
               onClick: () => navigate('/profile/missives'),
             },
             {
+              id: 'menu-help-center',
+              label: t('menu.helpCenter'),
+              icon: <Icon icon={LifeBuoy} size="xsm" />,
+              onClick: () => navigate('/profile/help'),
+            },
+            {
               id: 'menu-counsel',
               label: t('menu.counselSupport'),
               icon: <Icon icon={MessageSquare} size="xsm" />,
@@ -441,6 +448,12 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
                 <Divider />
 
                 <HStack gap={2} vAlign="center" wrap="wrap" width="100%">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label={t('nav.helpCenter')}
+                    onClick={() => navigate('/profile/help')}
+                  />
                   <Button
                     variant="ghost"
                     size="sm"

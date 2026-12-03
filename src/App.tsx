@@ -18,6 +18,7 @@ import { ProfileScreen } from './features/profile/ProfileScreen';
 import { TopUpScreen } from './features/profile/TopUpScreen';
 import { HistoryScreen } from './features/profile/HistoryScreen';
 import { MissivesScreen } from './features/profile/MissivesScreen';
+import { HelpCenterScreen } from './features/help/HelpCenterScreen';
 import { SupportChat } from './features/support/SupportChat';
 import { CheckoutScreen } from './features/payment/CheckoutScreen';
 import { PaymentResultScreen } from './features/payment/PaymentResultScreen';
@@ -76,9 +77,11 @@ function App() {
                 <Route path="topup" element={<TopUpScreen />} />
                 <Route path="history" element={<RequireAuth />} />
                 <Route path="missives" element={<RequireAuth />} />
+                <Route path="help" element={<HelpCenterScreen />} />
                 <Route path="support" element={<RequireAuth />} />
                 <Route path="*" element={<Navigate to="topup" replace />} />
               </Route>
+              <Route path="/help" element={<Navigate to="/profile/help" replace />} />
               <Route path="/topup" element={<Navigate to="/profile/topup" replace />} />
               <Route path="/" element={<Navigate to="/profile/topup" replace />} />
               <Route path="*" element={<Navigate to="/profile/topup" replace />} />
@@ -91,9 +94,11 @@ function App() {
                 <Route path="topup" element={<TopUpScreen />} />
                 <Route path="history" element={<HistoryScreen />} />
                 <Route path="missives" element={<MissivesScreen />} />
+                <Route path="help" element={<HelpCenterScreen />} />
                 <Route path="support" element={<SupportChat />} />
                 <Route path="*" element={<Navigate to="topup" replace />} />
               </Route>
+              <Route path="/help" element={<Navigate to="/profile/help" replace />} />
               <Route path="*" element={<Navigate to="/profile/topup" replace />} />
             </>
           )}

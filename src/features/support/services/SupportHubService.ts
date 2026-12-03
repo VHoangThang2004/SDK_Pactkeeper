@@ -74,7 +74,7 @@ export class SupportHubService {
           });
 
           // Forward all named events to registered generic listeners
-          const listenEvents = ['ReceiveProfileUpdate', 'ReceiveNotification'];
+          const listenEvents = ['ReceiveProfileUpdate', 'ReceiveNotification', 'TicketUpdated'];
           listenEvents.forEach((eventName) => {
             this.hubConnection?.on(eventName, (...args: any[]) => {
               const listeners = this.genericListeners.get(eventName);

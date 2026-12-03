@@ -1049,6 +1049,171 @@
   }
 
   /* ==========================================================================
+     6.5. Service & Help Center (Two-Column Portal, Token-Driven)
+     ========================================================================== */
+  .helpCenterGrid {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  @media (min-width: 1024px) {
+    .helpCenterGrid {
+      grid-template-columns: minmax(0, 2fr) minmax(18rem, 0.92fr);
+    }
+  }
+
+  .helpSidebarRail {
+    position: sticky;
+    top: calc(var(--spacing-10) + var(--spacing-4));
+  }
+
+  .helpSelfServiceBtn {
+    width: 100%;
+    text-align: left;
+    padding: var(--spacing-3) var(--spacing-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-background-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .helpSelfServiceBtn:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+    background-color: var(--color-background-card);
+    box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  }
+
+  .helpActionBadge {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+  }
+
+  .helpActionBadgeAccent {
+    background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    color: var(--color-accent);
+  }
+
+  .helpActionBadgeWarning {
+    background-color: color-mix(in srgb, var(--color-warning) 18%, transparent);
+    color: var(--color-warning);
+  }
+
+  .helpActionBadgePositive {
+    background-color: color-mix(in srgb, var(--color-positive) 16%, transparent);
+    color: var(--color-positive);
+  }
+
+  .helpActionBadgeInfo {
+    background-color: color-mix(in srgb, var(--color-info) 16%, transparent);
+    color: var(--color-info);
+  }
+
+  .helpSearchBox {
+    min-width: min(100%, 17rem);
+    flex: 1 1 20rem;
+    max-width: 28rem;
+  }
+
+  .helpCategoryCard {
+    height: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    transition: border-color 180ms ease;
+  }
+
+  .helpCategoryCard:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 36%, var(--color-border));
+  }
+
+  .helpCategoryFooter {
+    margin-top: auto;
+    padding-top: var(--spacing-1);
+  }
+
+  .helpArticleLinkRow {
+    width: 100%;
+    text-align: left;
+    padding: var(--spacing-2) var(--spacing-2);
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .helpArticleLinkRow:hover {
+    background-color: var(--color-overlay-hover);
+    border-color: var(--color-border);
+  }
+
+  .helpArticleRowIcon {
+    padding-top: var(--spacing-0-5);
+    flex-shrink: 0;
+  }
+
+  .helpStepNumber {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius-full);
+    background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+    flex-shrink: 0;
+  }
+
+  .helpMetricTile {
+    width: 100%;
+    text-align: left;
+    padding: var(--spacing-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-background-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .helpMetricTile:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border));
+    background-color: var(--color-background-card);
+  }
+
+  .helpEcoTile {
+    width: 100%;
+    padding: var(--spacing-3) var(--spacing-2);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-background-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .helpEcoTile:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border));
+    background-color: var(--color-background-card);
+  }
+
+  /* ==========================================================================
      7. Accessibility: Respect Reduced Motion
      ========================================================================== */
   @media (prefers-reduced-motion: reduce) {

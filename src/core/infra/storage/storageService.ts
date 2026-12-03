@@ -15,6 +15,9 @@ export const StorageService = {
   
   getToken: () => localStorage.getItem(StorageKeys.token),
   getUsername: () => localStorage.getItem(StorageKeys.username),
+  setUsername: (username: string) => {
+    localStorage.setItem(StorageKeys.username, username);
+  },
   getPlayerId: () => localStorage.getItem(StorageKeys.playerId),
   getRole: () => localStorage.getItem(StorageKeys.role),
   
