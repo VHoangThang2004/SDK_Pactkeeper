@@ -429,73 +429,84 @@ export const CounselThreadView: React.FC = () => {
                   )}
                 </HStack>
 
-                <VStack gap={2} className={self ? 'chatBubbleSelf' : 'chatBubbleStaff'}>
-                  {orderCodes.map((code) => {
-                    const matched = ordersByCode.get(code);
-                    const statusUpper = (matched?.status || '').toUpperCase();
-                    const isPaid = statusUpper === 'CONFIRMED' || statusUpper === 'PAID';
-                    const isPending = statusUpper === 'PENDING';
-                    const statusLabel = isPaid
-                      ? t('counsel.orderStatusPaid')
-                      : isPending
-                        ? t('counsel.orderStatusPending')
-                        : statusUpper
-                          ? t('counsel.orderStatusCancelled')
-                          : '';
+                {orderCodes.map((code) => {
+                  const matched = ordersByCode.get(code);
+                  const statusUpper = (matched?.status || '').toUpperCase();
+                  const isPaid = statusUpper === 'CONFIRMED' || statusUpper === 'PAID';
+                  const isPending = statusUpper === 'PENDING';
+                  const statusLabel = isPaid
+                    ? t('counsel.orderStatusPaid')
+                    : isPending
+                      ? t('counsel.orderStatusPending')
+                      : statusUpper
+                        ? t('counsel.orderStatusCancelled')
+                        : '';
 
-                    return (
-                      <Card key={code} variant="muted" padding={3} width="100%">
-                        <VStack gap={1}>
-                          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                  return (
+                    <Card
+                      key={code}
+                      variant="muted"
+                      padding={3}
+                      className="chatOrderCardWrap"
+                    >
+                      <VStack gap={1.5}>
+                        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                          <HStack gap={1.5} vAlign="center">
+                            <Icon icon={Receipt} size="xsm" color="accent" />
+                            <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
+                              {t('counsel.orderCardLabel', { orderCode: code })}
+                            </Text>
+                          </HStack>
+                          {statusLabel && (
                             <HStack gap={1.5} vAlign="center">
-                              <Icon icon={Receipt} size="xsm" color="accent" />
-                              <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
-                                {t('counsel.orderCardLabel', { orderCode: code })}
-                              </Text>
-                            </HStack>
-                            {statusLabel && (
                               <StatusDot
                                 variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
                                 label={statusLabel}
                               />
-                            )}
-                          </HStack>
-                          {matched ? (
-                            <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
-                              {matched.amount.toLocaleString('vi-VN')} VND
-                              {matched.gemsAmount > 0
-                                ? ` · +${matched.gemsAmount.toLocaleString('en-US')} ${t('topup.gems')}`
-                                : ''}
-                            </Text>
-                          ) : (
-                            <Text type="supporting" size="sm" color="secondary">
-                              {t('counsel.orderRefLabel')}
-                            </Text>
+                              <Token label={statusLabel} size="sm" />
+                            </HStack>
                           )}
-                        </VStack>
-                      </Card>
-                    );
-                  })}
-                  {cleanText && (
-                    <Text type="body" size="base" color="inherit" display="block">
-                      {cleanText}
-                    </Text>
-                  )}
-                  {resolvedImg && (
-                    <button
-                      type="button"
-                      className="attachmentBtn"
-                      onClick={() => setLightboxSrc(resolvedImg)}
-                      aria-label={t('counsel.attachImage')}
-                    >
-                      <img
-                        src={resolvedImg}
-                        alt={t('counsel.attachImage')}
-                        className="attachmentImg"
-                      />
-                    </button>
-                  )}
-                </VStack>
+                        </HStack>
+                        {matched ? (
+                          <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
+                            {matched.amount.toLocaleString('vi-VN')} VND
+                            {matched.gemsAmount > 0
+                              ? ` · +${matched.gemsAmount.toLocaleString('en-US')} ${t('topup.gems')}`
+                              : ''}
+                          </Text>
+                        ) : (
+                          <Text type="supporting" size="sm" color="secondary">
+                            {t('counsel.orderRefLabel')}
+                          </Text>
+                        )}
+                      </VStack>
+                    </Card>
+                  );
+                })}
+
+                {(cleanText || resolvedImg) && (
+                  <VStack gap={2} className={self ? 'chatBubbleSelf' : 'chatBubbleStaff'}>
+                    {cleanText && (
+                      <Text type="body" size="base" color="inherit" display="block">
+                        {cleanText}
+                      </Text>
+                    )}
+                    {resolvedImg && (
+                      <button
+                        type="button"
+                        className="attachmentBtn"
+                        onClick={() => setLightboxSrc(resolvedImg)}
+                        aria-label={t('counsel.attachImage')}
+                      >
+                        <img
+                          src={resolvedImg}
+                          alt={t('counsel.attachImage')}
+                          className="attachmentImg"
+                        />
+                      </button>
+                    )}
+                  </VStack>
+                )}
               </VStack>
             );
           })}

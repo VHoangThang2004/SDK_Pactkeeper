@@ -852,6 +852,11 @@
     word-break: break-word;
   }
 
+  .chatOrderCardWrap {
+    max-width: min(78%, 24rem);
+    width: 100%;
+  }
+
   .chatComposerBox {
     flex-shrink: 0;
     padding: var(--spacing-3) var(--spacing-4);
