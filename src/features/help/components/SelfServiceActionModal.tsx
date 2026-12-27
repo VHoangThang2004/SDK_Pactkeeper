@@ -667,7 +667,7 @@ export const SelfServiceActionModal: React.FC<SelfServiceActionModalProps> = ({
                               label={statusUpper}
                             />
                             <Text weight="bold" size="base" hasTabularNumbers>
-                              TXN-{txn.orderCode}
+                              Order #{txn.orderCode}
                             </Text>
                             <Token label={statusUpper} size="sm" />
                           </HStack>

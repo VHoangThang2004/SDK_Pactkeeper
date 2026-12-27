@@ -191,8 +191,9 @@ export const HistoryScreen: React.FC = () => {
       if (statusFilter === 'pending' && !state.isActivePending) return false;
       if (statusFilter === 'cancelled' && !state.isCancelledOrExpired) return false;
       if (normalizedQuery) {
-        const haystack = `txn-${txn.orderCode} ${txn.amount} ${txn.gemsAmount}`.toLowerCase();
-        return haystack.includes(normalizedQuery);
+        const cleanQuery = normalizedQuery.replace(/^(order\s*#|đơn\s*#|txn-|#)/i, '').trim();
+        const haystack = `order #${txn.orderCode} txn-${txn.orderCode} #${txn.orderCode} ${txn.amount} ${txn.gemsAmount}`.toLowerCase();
+        return haystack.includes(normalizedQuery) || (cleanQuery.length > 0 && haystack.includes(cleanQuery));
       }
       return true;
     });
@@ -200,7 +201,7 @@ export const HistoryScreen: React.FC = () => {
 
   const handleCopyOrderCode = useCallback(
     (orderCode: string) => {
-      navigator.clipboard.writeText(`TXN-${orderCode}`);
+      navigator.clipboard.writeText(`#${orderCode}`);
       setCopiedOrderCode(orderCode);
       showToast({
         body: t('history.orderIdCopied', { orderCode }),
@@ -374,7 +375,7 @@ export const HistoryScreen: React.FC = () => {
             <VStack gap={0.5}>
               <HStack gap={1} vAlign="center">
                 <Text type="code" size="base" weight="semibold" hasTabularNumbers>
-                  TXN-{txn.orderCode}
+                  Order #{txn.orderCode}
                 </Text>
                 <IconButton
                   variant="ghost"
@@ -647,7 +648,7 @@ export const HistoryScreen: React.FC = () => {
                       <VStack gap={2}>
                         <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
                           <Text type="code" size="sm" color="secondary" hasTabularNumbers>
-                            TXN-{txn.orderCode}
+                            Order #{txn.orderCode}
                           </Text>
                           <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
                             {formatTxnTime(txn.createdAt, language)}
@@ -728,7 +729,7 @@ export const HistoryScreen: React.FC = () => {
                     <MetadataListItem label={t('history.order')}>
                       <HStack gap={1.5} vAlign="center">
                         <Text type="code" weight="semibold" hasTabularNumbers>
-                          TXN-{selectedOrder.orderCode}
+                          Order #{selectedOrder.orderCode}
                         </Text>
                         <IconButton
                           variant="ghost"

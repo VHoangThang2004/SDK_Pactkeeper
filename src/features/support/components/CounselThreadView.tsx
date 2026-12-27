@@ -9,6 +9,7 @@ import {
   Clock,
   Send,
   Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -35,19 +36,37 @@ import { supportHubService, type SupportMessageDto } from '../services/SupportHu
 import { resolveSupportAttachmentUrl } from '../supportMedia';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
+const ORDER_REF_REGEX = /\[(?:ORDER:#?|TXN-)(\d+)\]/gi;
+
+function extractOrderRefs(text: string): { orderCodes: string[]; cleanText: string } {
+  const orderCodes: string[] = [];
+  const seen = new Set<string>();
+  const cleanText = text
+    .replace(ORDER_REF_REGEX, (_match, code: string) => {
+      if (!seen.has(code)) {
+        seen.add(code);
+        orderCodes.push(code);
+      }
+      return '';
+    })
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return { orderCodes, cleanText };
+}
 
 export const CounselThreadView: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const showToast = useToast();
   const { setHasUnreadCounsel } = useSyncStore();
-  const { history, historyLoaded, fetchHistory } = usePortalDataStore();
+  const { history, historyLoaded, fetchHistory, fetchProfile } = usePortalDataStore();
   const { t } = useTranslation();
 
   const [messages, setMessages] = useState<SupportMessageDto[]>([]);
   const [inputText, setInputText] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [syncingOrderCode, setSyncingOrderCode] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(supportHubService.isConnected());
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
@@ -74,7 +93,7 @@ export const CounselThreadView: React.FC = () => {
     if (prefillOrderCode && prefilledRef.current !== `order:${prefillOrderCode}`) {
       prefilledRef.current = `order:${prefillOrderCode}`;
       setInputText((prev) => {
-        const tag = `[TXN-${prefillOrderCode}] `;
+        const tag = `[ORDER:#${prefillOrderCode}] `;
         return prev.includes(prefillOrderCode) ? prev : `${tag}${prev}`;
       });
       return;
@@ -157,8 +176,8 @@ export const CounselThreadView: React.FC = () => {
   const handleInsertOrderRef = useCallback(
     (orderCode: string) => {
       setInputText((prev) => {
-        const tag = `[TXN-${orderCode}]`;
-        if (prev.includes(tag)) return prev;
+        const tag = `[ORDER:#${orderCode}]`;
+        if (prev.includes(orderCode)) return prev;
         return prev.trim().length > 0 ? `${prev.trim()} ${tag} ` : `${tag} `;
       });
       showToast({
@@ -168,6 +187,36 @@ export const CounselThreadView: React.FC = () => {
     },
     [showToast, t]
   );
+
+  const handleSyncOrder = useCallback(
+    async (orderCode: string) => {
+      if (syncingOrderCode) return;
+      setSyncingOrderCode(orderCode);
+      try {
+        await apiClient.post(`/api/payment/sync/${orderCode}`);
+        await Promise.all([fetchHistory(), fetchProfile()]);
+        showToast({
+          body: t('counsel.orderSyncedToast', { orderCode }),
+          type: 'info',
+        });
+      } catch {
+        showToast({
+          body: t('counsel.orderSyncFailToast', { orderCode }),
+          type: 'error',
+        });
+      } finally {
+        setSyncingOrderCode(null);
+      }
+    },
+    [syncingOrderCode, fetchHistory, fetchProfile, showToast, t]
+  );
+
+  const ordersByCode = useMemo(
+    () => new Map(history.map((txn) => [String(txn.orderCode), txn])),
+    [history]
+  );
+
+  const draftOrderCodes = useMemo(() => extractOrderRefs(inputText).orderCodes, [inputText]);
 
   const recentOrders = useMemo(() => history.slice(0, 4), [history]);
 
@@ -183,7 +232,7 @@ export const CounselThreadView: React.FC = () => {
     }
     return recentOrders.map((txn) => ({
       id: `order-${txn.orderCode}`,
-      label: `TXN-${txn.orderCode}`,
+      label: t('counsel.orderCardLabel', { orderCode: txn.orderCode }),
       description: `${txn.amount.toLocaleString('vi-VN')} VND · ${txn.status}`,
       icon: <Icon icon={Receipt} size="xsm" />,
       onClick: () => handleInsertOrderRef(txn.orderCode),
@@ -359,6 +408,7 @@ export const CounselThreadView: React.FC = () => {
           {messages.map((msg) => {
             const self = msg.sender.toLowerCase() === 'user';
             const resolvedImg = resolveSupportAttachmentUrl(msg.attachmentUrl);
+            const { orderCodes, cleanText } = extractOrderRefs(msg.text || '');
 
             return (
               <VStack
@@ -380,9 +430,55 @@ export const CounselThreadView: React.FC = () => {
                 </HStack>
 
                 <VStack gap={2} className={self ? 'chatBubbleSelf' : 'chatBubbleStaff'}>
-                  {msg.text && (
+                  {orderCodes.map((code) => {
+                    const matched = ordersByCode.get(code);
+                    const statusUpper = (matched?.status || '').toUpperCase();
+                    const isPaid = statusUpper === 'CONFIRMED' || statusUpper === 'PAID';
+                    const isPending = statusUpper === 'PENDING';
+                    const statusLabel = isPaid
+                      ? t('counsel.orderStatusPaid')
+                      : isPending
+                        ? t('counsel.orderStatusPending')
+                        : statusUpper
+                          ? t('counsel.orderStatusCancelled')
+                          : '';
+
+                    return (
+                      <Card key={code} variant="muted" padding={3} width="100%">
+                        <VStack gap={1}>
+                          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                            <HStack gap={1.5} vAlign="center">
+                              <Icon icon={Receipt} size="xsm" color="accent" />
+                              <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
+                                {t('counsel.orderCardLabel', { orderCode: code })}
+                              </Text>
+                            </HStack>
+                            {statusLabel && (
+                              <StatusDot
+                                variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
+                                label={statusLabel}
+                              />
+                            )}
+                          </HStack>
+                          {matched ? (
+                            <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
+                              {matched.amount.toLocaleString('vi-VN')} VND
+                              {matched.gemsAmount > 0
+                                ? ` · +${matched.gemsAmount.toLocaleString('en-US')} ${t('topup.gems')}`
+                                : ''}
+                            </Text>
+                          ) : (
+                            <Text type="supporting" size="sm" color="secondary">
+                              {t('counsel.orderRefLabel')}
+                            </Text>
+                          )}
+                        </VStack>
+                      </Card>
+                    );
+                  })}
+                  {cleanText && (
                     <Text type="body" size="base" color="inherit" display="block">
-                      {msg.text}
+                      {cleanText}
                     </Text>
                   )}
                   {resolvedImg && (
@@ -409,6 +505,15 @@ export const CounselThreadView: React.FC = () => {
 
         {/* Pinned Composer (Never Clipped) */}
         <VStack gap={2} className="chatComposerBox">
+          {draftOrderCodes.length > 0 && (
+            <Banner
+              status="info"
+              icon={<Icon icon={Receipt} size="xsm" />}
+              title={t('counsel.orderCardLabel', { orderCode: draftOrderCodes[0] })}
+              description={t('counsel.orderProofHint', { orderCode: draftOrderCodes[0] })}
+            />
+          )}
+
           <input
             type="file"
             accept="image/*"
@@ -504,17 +609,60 @@ export const CounselThreadView: React.FC = () => {
               </HStack>
               <Divider />
               <VStack gap={2} width="100%">
-                {recentOrders.slice(0, 3).map((txn) => (
-                  <Button
-                    key={txn.orderCode}
-                    variant="secondary"
-                    size="sm"
-                    width="100%"
-                    icon={<Icon icon={Receipt} size="xsm" />}
-                    label={`TXN-${txn.orderCode} · ${txn.amount.toLocaleString('vi-VN')} VND`}
-                    onClick={() => handleInsertOrderRef(txn.orderCode)}
-                  />
-                ))}
+                {recentOrders.slice(0, 3).map((txn) => {
+                  const statusUpper = (txn.status || '').toUpperCase();
+                  const isPaid = statusUpper === 'CONFIRMED' || statusUpper === 'PAID';
+                  const isPending = statusUpper === 'PENDING';
+                  const isSyncingThis = syncingOrderCode === txn.orderCode;
+                  const statusLabel = isPaid
+                    ? t('counsel.orderStatusPaid')
+                    : isPending
+                      ? t('counsel.orderStatusPending')
+                      : t('counsel.orderStatusCancelled');
+
+                  return (
+                    <Card key={txn.orderCode} variant="muted" padding={3} width="100%">
+                      <VStack gap={1.5} width="100%">
+                        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                          <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
+                            {t('counsel.orderCardLabel', { orderCode: txn.orderCode })}
+                          </Text>
+                          <StatusDot
+                            variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
+                            label={statusLabel}
+                          />
+                        </HStack>
+                        <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
+                          {txn.amount.toLocaleString('vi-VN')} VND
+                        </Text>
+                        <HStack gap={1.5} wrap="wrap">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            icon={<Icon icon={Receipt} size="xsm" />}
+                            label={t('counsel.attachOrder')}
+                            onClick={() => handleInsertOrderRef(txn.orderCode)}
+                          />
+                          {isPending && (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              icon={<Icon icon={RefreshCw} size="xsm" />}
+                              label={
+                                isSyncingThis
+                                  ? t('counsel.syncingOrder')
+                                  : t('counsel.syncOrderBtn')
+                              }
+                              isLoading={isSyncingThis}
+                              isDisabled={Boolean(syncingOrderCode)}
+                              onClick={() => handleSyncOrder(txn.orderCode)}
+                            />
+                          )}
+                        </HStack>
+                      </VStack>
+                    </Card>
+                  );
+                })}
               </VStack>
             </VStack>
           </Card>
