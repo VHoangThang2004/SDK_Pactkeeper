@@ -6,7 +6,6 @@ import {
   Receipt,
   Send,
   Sparkles,
-  RefreshCw,
 } from 'lucide-react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -14,8 +13,6 @@ import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { Grid } from '@astryxdesign/core/Grid';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Lightbox } from '@astryxdesign/core/Lightbox';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
@@ -54,14 +51,13 @@ export const CounselThreadView: React.FC = () => {
   const location = useLocation();
   const showToast = useToast();
   const { setHasUnreadCounsel } = useSyncStore();
-  const { history, historyLoaded, fetchHistory, fetchProfile } = usePortalDataStore();
+  const { history, historyLoaded, fetchHistory } = usePortalDataStore();
   const { t } = useTranslation();
 
   const [messages, setMessages] = useState<SupportMessageDto[]>([]);
   const [inputText, setInputText] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [syncingOrderCode, setSyncingOrderCode] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(supportHubService.isConnected());
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
@@ -190,29 +186,6 @@ export const CounselThreadView: React.FC = () => {
     [showToast, t]
   );
 
-  const handleSyncOrder = useCallback(
-    async (orderCode: string) => {
-      if (syncingOrderCode) return;
-      setSyncingOrderCode(orderCode);
-      try {
-        await apiClient.post(`/api/payment/sync/${orderCode}`);
-        await Promise.all([fetchHistory(), fetchProfile()]);
-        showToast({
-          body: t('counsel.orderSyncedToast', { orderCode }),
-          type: 'info',
-        });
-      } catch {
-        showToast({
-          body: t('counsel.orderSyncFailToast', { orderCode }),
-          type: 'error',
-        });
-      } finally {
-        setSyncingOrderCode(null);
-      }
-    },
-    [syncingOrderCode, fetchHistory, fetchProfile, showToast, t]
-  );
-
   const ordersByCode = useMemo(
     () => new Map(history.map((txn) => [String(txn.orderCode), txn])),
     [history]
@@ -332,9 +305,7 @@ export const CounselThreadView: React.FC = () => {
   };
 
   return (
-    <Grid gap={5} className="supportGrid">
-      {/* Main Chat Container: Fixed Header + Scrollable Stream + Always-Visible Composer */}
-      <Card padding={0} elevation="low" className="chatShell">
+    <Card padding={0} elevation="low" width="100%" className="chatShell">
         {/* Pinned Header */}
         <HStack hAlign="between" vAlign="center" gap={3} padding={4}>
           <HStack gap={3} vAlign="center">
@@ -603,77 +574,5 @@ export const CounselThreadView: React.FC = () => {
           hasZoom
         />
       </Card>
-
-      {/* Right Sidebar: 1-Click Recent Orders */}
-      {recentOrders.length > 0 && (
-        <VStack gap={4} className="supportSidebar">
-          <Card padding={4} elevation="low">
-            <VStack gap={3}>
-              <HStack gap={2} vAlign="center">
-                <Icon icon={Receipt} size="sm" color="accent" />
-                <Heading level={4}>{t('counsel.recentOrdersSidebarTitle')}</Heading>
-              </HStack>
-              <Divider />
-              <VStack gap={2} width="100%">
-                {recentOrders.slice(0, 3).map((txn) => {
-                  const statusUpper = (txn.status || '').toUpperCase();
-                  const isPaid = statusUpper === 'CONFIRMED' || statusUpper === 'PAID';
-                  const isPending = statusUpper === 'PENDING';
-                  const isSyncingThis = syncingOrderCode === txn.orderCode;
-                  const statusLabel = isPaid
-                    ? t('counsel.orderStatusPaid')
-                    : isPending
-                      ? t('counsel.orderStatusPending')
-                      : t('counsel.orderStatusCancelled');
-
-                  return (
-                    <Card key={txn.orderCode} variant="muted" padding={3} width="100%">
-                      <VStack gap={1.5} width="100%">
-                        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                          <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
-                            {t('counsel.orderCardLabel', { orderCode: txn.orderCode })}
-                          </Text>
-                          <StatusDot
-                            variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
-                            label={statusLabel}
-                          />
-                        </HStack>
-                        <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
-                          {txn.amount.toLocaleString('vi-VN')} VND
-                        </Text>
-                        <HStack gap={1.5} wrap="wrap">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            icon={<Icon icon={Receipt} size="xsm" />}
-                            label={t('counsel.attachOrder')}
-                            onClick={() => handleInsertOrderRef(txn.orderCode)}
-                          />
-                          {isPending && (
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              icon={<Icon icon={RefreshCw} size="xsm" />}
-                              label={
-                                isSyncingThis
-                                  ? t('counsel.syncingOrder')
-                                  : t('counsel.syncOrderBtn')
-                              }
-                              isLoading={isSyncingThis}
-                              isDisabled={Boolean(syncingOrderCode)}
-                              onClick={() => handleSyncOrder(txn.orderCode)}
-                            />
-                          )}
-                        </HStack>
-                      </VStack>
-                    </Card>
-                  );
-                })}
-              </VStack>
-            </VStack>
-          </Card>
-        </VStack>
-      )}
-    </Grid>
   );
 };

@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Card } from '@astryxdesign/core/Card';
 import { Heading } from '@astryxdesign/core/Heading';
-import { HStack, VStack } from '@astryxdesign/core/Layout';
+import { VStack } from '@astryxdesign/core/Layout';
+import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Text } from '@astryxdesign/core/Text';
 import type { SelfServiceActionId } from '../../data/helpCenterData';
 import { useTranslation } from '../../core/i18n';
@@ -13,6 +14,8 @@ import { supportHubService } from '../support/services/SupportHubService';
 import { SelfServiceGrid } from './components/SelfServiceGrid';
 import { SelfServiceActionModal } from './components/SelfServiceActionModal';
 import { MyRequestsPanel } from './components/TicketProgressModal';
+
+type HelpTab = 'actions' | 'requests';
 
 function resolveActionParam(raw: string | null): SelfServiceActionId | null {
   switch (raw) {
@@ -49,6 +52,7 @@ export const HelpCenterScreen: React.FC = () => {
     upsertTicket,
   } = usePortalDataStore();
 
+  const [activeTab, setActiveTab] = useState<HelpTab>('actions');
   const [activeAction, setActiveAction] = useState<SelfServiceActionId | null>(null);
 
   // Fetch player data when logged in
@@ -168,7 +172,8 @@ export const HelpCenterScreen: React.FC = () => {
     navigate('/login');
   }, [navigate, setPendingRedirect]);
 
-  const handleRefreshRequests = useCallback(() => {
+  const handleOpenRequestsTab = useCallback(() => {
+    setActiveTab('requests');
     if (isLoggedIn) {
       void fetchTickets();
     }
@@ -184,34 +189,48 @@ export const HelpCenterScreen: React.FC = () => {
 
   return (
     <VStack gap={5} width="100%">
-      {/* 1. Quick Actions ("How can we help you?") */}
-      <SelfServiceGrid
-        isLoggedIn={isLoggedIn}
-        onSelectAction={handleSelectSelfService}
-      />
-
-      {/* 2. My Requests (direct inline view) */}
       <Card padding={5} elevation="low" width="100%">
-        <VStack gap={4} width="100%">
-          <VStack gap={1}>
-            <HStack gap={2} vAlign="center">
-              <Heading level={2} weight="bold">
-                {t('helpCenter.ticketsModalTitle')}
-              </Heading>
-              {openRequestsCount > 0 && (
-                <Badge label={openRequestsCount} variant="warning" />
-              )}
-            </HStack>
-            <Text type="supporting" size="base" color="secondary" display="block">
-              {t('helpCenter.ticketsModalSubtitle')}
-            </Text>
-          </VStack>
+        <VStack gap={5} width="100%">
+          <TabList
+            value={activeTab}
+            onChange={(val) => setActiveTab(val as HelpTab)}
+            hasDivider
+          >
+            <Tab value="actions" label={t('helpCenter.selfServiceTitle')} />
+            <Tab
+              value="requests"
+              label={t('helpCenter.tabMyRequests')}
+              endContent={
+                openRequestsCount > 0 ? (
+                  <Badge label={openRequestsCount} variant="warning" />
+                ) : undefined
+              }
+            />
+          </TabList>
 
-          <MyRequestsPanel
-            isLoggedIn={isLoggedIn}
-            onSignIn={handleDirectSignIn}
-            onFollowUpChat={handleFollowUpTicketChat}
-          />
+          {activeTab === 'actions' ? (
+            <SelfServiceGrid
+              isLoggedIn={isLoggedIn}
+              onSelectAction={handleSelectSelfService}
+            />
+          ) : (
+            <VStack gap={4} width="100%">
+              <VStack gap={1}>
+                <Heading level={2} weight="bold">
+                  {t('helpCenter.ticketsModalTitle')}
+                </Heading>
+                <Text type="supporting" size="base" color="secondary" display="block">
+                  {t('helpCenter.ticketsModalSubtitle')}
+                </Text>
+              </VStack>
+
+              <MyRequestsPanel
+                isLoggedIn={isLoggedIn}
+                onSignIn={handleDirectSignIn}
+                onFollowUpChat={handleFollowUpTicketChat}
+              />
+            </VStack>
+          )}
         </VStack>
       </Card>
 
@@ -219,7 +238,7 @@ export const HelpCenterScreen: React.FC = () => {
         activeAction={activeAction}
         onClose={() => setActiveAction(null)}
         onNavigateSupport={(prefill) => handleContactSupport(prefill)}
-        onOpenTickets={handleRefreshRequests}
+        onOpenTickets={handleOpenRequestsTab}
       />
     </VStack>
   );
