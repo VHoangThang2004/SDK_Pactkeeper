@@ -521,13 +521,6 @@ export const TopUpScreen: React.FC = () => {
                     <Heading level={2} weight="bold">
                       {profile.username}
                     </Heading>
-                    <Token color="yellow" size="sm" label={`Lv.${profile.level}`} />
-                    <HStack gap={1} vAlign="center">
-                      <StatusDot variant="success" label="Verified" />
-                      <Text type="supporting" size="sm" color="secondary">
-                        {t('topup.verifiedServer')}
-                      </Text>
-                    </HStack>
                   </HStack>
 
                   <HStack gap={2} vAlign="center" wrap="wrap">
