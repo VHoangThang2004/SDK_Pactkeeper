@@ -814,9 +814,11 @@
   .chatShell {
     display: flex;
     flex-direction: column;
-    height: min(74dvh, 46rem);
-    min-height: 34rem;
-    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+    height: clamp(26rem, calc(100dvh - 15.5rem), 38rem);
+    border-radius: 14px;
     border: 1px solid color-mix(in srgb, var(--color-border-emphasized) 78%, var(--color-border));
     overflow: hidden;
   }
@@ -833,9 +835,10 @@
   }
 
   .chatBubbleSelf {
-    max-width: min(78%, 34rem);
-    padding: var(--spacing-3) var(--spacing-4);
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+    max-width: min(75%, 30rem);
+    min-width: 3.25rem;
+    padding: 0.6rem 0.95rem;
+    border-radius: 14px 14px 4px 14px;
     background-color: var(--color-accent);
     color: var(--color-on-accent);
     box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--color-accent) 45%, transparent);
@@ -843,9 +846,10 @@
   }
 
   .chatBubbleStaff {
-    max-width: min(82%, 36rem);
-    padding: var(--spacing-3) var(--spacing-4);
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+    max-width: min(78%, 32rem);
+    min-width: 3.25rem;
+    padding: 0.6rem 0.95rem;
+    border-radius: 14px 14px 14px 4px;
     background-color: var(--color-background-card);
     color: var(--color-text-primary);
     border: 1px solid var(--color-border-emphasized);
@@ -855,6 +859,7 @@
   .chatOrderCardWrap {
     max-width: min(78%, 24rem);
     width: 100%;
+    border-radius: 12px;
   }
 
   .chatComposerBox {
