@@ -18,7 +18,6 @@ import {
   Languages,
 } from 'lucide-react';
 import { AppShell } from '@astryxdesign/core/AppShell';
-import { Avatar, AvatarStatusDot } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -288,16 +287,9 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
             size: 'sm',
             label: username || t('common.player'),
             endContent: (
-              <Avatar
-                size="sm"
-                name={username || 'Player'}
-                src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${username || 'Hero'}`}
-                status={
-                  <AvatarStatusDot
-                    variant={isRealTimeOnline ? 'success' : 'neutral'}
-                    label={isRealTimeOnline ? 'Real-time SignalR active' : 'Polling sync active'}
-                  />
-                }
+              <StatusDot
+                variant={isRealTimeOnline ? 'success' : 'neutral'}
+                label={isRealTimeOnline ? 'Real-time SignalR active' : 'Polling sync active'}
               />
             ),
           }}

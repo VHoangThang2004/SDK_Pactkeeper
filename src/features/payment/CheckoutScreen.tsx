@@ -14,7 +14,6 @@ import {
   ChevronRight,
   FileText,
 } from 'lucide-react';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -195,22 +194,15 @@ export const CheckoutScreen: React.FC = () => {
 
         <Card padding={4} elevation="low">
           <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
-            <HStack gap={3} vAlign="center">
-              <Avatar
-                src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${username || 'Player'}`}
-                name={username || t('common.player')}
-                size="md"
-              />
-              <VStack gap={1}>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Text weight="semibold">{username || t('common.player')}</Text>
-                  <Token label={t('topup.serverStatus')} size="sm" />
-                </HStack>
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('checkout.targetPlayerId')}: {playerId || t('common.currentAccount')}
-                </Text>
-              </VStack>
-            </HStack>
+            <VStack gap={1}>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Text weight="semibold">{username || t('common.player')}</Text>
+                <Token label={t('topup.serverStatus')} size="sm" />
+              </HStack>
+              <Text type="supporting" size="sm" color="secondary">
+                {t('checkout.targetPlayerId')}: {playerId || t('common.currentAccount')}
+              </Text>
+            </VStack>
 
             <HStack gap={2} vAlign="center">
               <StatusDot variant="success" label="Delivery destination confirmed" />

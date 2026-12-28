@@ -24,7 +24,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, AvatarStatusDot } from '@astryxdesign/core/Avatar';
+import { Avatar } from '@astryxdesign/core/Avatar';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -39,7 +39,6 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Section } from '@astryxdesign/core/Section';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
@@ -358,8 +357,6 @@ export const TopUpScreen: React.FC = () => {
     [t]
   );
 
-  const xpPercent = Math.min(Math.max(profile.experience, 0), 100);
-
   if (!packsLoaded && packs.length === 0) {
     return (
       <VStack gap={5} width="100%">
@@ -519,12 +516,6 @@ export const TopUpScreen: React.FC = () => {
           <VStack gap={4} width="100%">
             <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap" width="100%">
               <HStack gap={3} vAlign="center" wrap="wrap" className="identityCol">
-                <Avatar
-                  size="xl"
-                  name={profile.username}
-                  src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${profile.username}`}
-                  status={<AvatarStatusDot variant="success" label="Target account verified" />}
-                />
                 <VStack gap={1.5}>
                   <HStack gap={2} vAlign="center" wrap="wrap">
                     <Heading level={2} weight="bold">
@@ -552,18 +543,6 @@ export const TopUpScreen: React.FC = () => {
                         onClick={handleCopyUid}
                       />
                     )}
-                    <HStack gap={1.5} vAlign="center">
-                      <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
-                        XP {profile.experience}/100
-                      </Text>
-                      <ProgressBar
-                        label="Character experience"
-                        isLabelHidden
-                        value={xpPercent}
-                        max={100}
-                        className="xpBar"
-                      />
-                    </HStack>
                     {profile.rating !== undefined && profile.rating > 0 && (
                       <Token
                         color="yellow"
