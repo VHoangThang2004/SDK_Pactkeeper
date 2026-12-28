@@ -985,16 +985,22 @@
      ========================================================================== */
   .catalogGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
-    gap: var(--spacing-4);
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: var(--spacing-3);
     align-items: stretch;
+  }
+
+  @media (min-width: 1120px) {
+    .catalogGrid {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
   }
 
   .packCard {
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-height: 21rem;
+    min-height: 17.5rem;
     position: relative;
     border-radius: var(--radius-lg);
     border: 1px solid color-mix(in srgb, var(--color-border-emphasized) 72%, var(--color-border));
@@ -1040,7 +1046,7 @@
   }
 
   .inclusionsArea {
-    min-height: 3.5rem;
+    min-height: 2.5rem;
     display: flex;
     flex-direction: column;
     justify-content: center;

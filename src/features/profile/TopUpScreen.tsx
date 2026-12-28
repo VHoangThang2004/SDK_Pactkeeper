@@ -6,7 +6,6 @@ import {
   Sparkles,
   ChevronRight,
   AlertCircle,
-  Layers,
   Sword,
   Shield,
   Users,
@@ -15,21 +14,18 @@ import {
   Lock,
   LogIn,
   RefreshCw,
-  ArrowDownUp,
   Copy,
   Check,
   Zap,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@astryxdesign/core/Avatar';
-import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Center } from '@astryxdesign/core/Center';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Drawer } from '@astryxdesign/core/Drawer';
-import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -38,7 +34,6 @@ import { HStack, VStack } from '@astryxdesign/core/Layout';
 import { Section } from '@astryxdesign/core/Section';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
-import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Text } from '@astryxdesign/core/Text';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Token, type TokenColor } from '@astryxdesign/core/Token';
@@ -106,8 +101,6 @@ const getPackTierToken = (
   return { label: t('topup.officialPack'), color: 'gray' };
 };
 
-type SortOption = 'default' | 'price-asc' | 'price-desc' | 'gems-desc';
-
 export const TopUpScreen: React.FC = () => {
   const { isLoggedIn, username, playerId, openAuthPrompt, setPendingRedirect } = useAuthStore();
   const {
@@ -128,16 +121,6 @@ export const TopUpScreen: React.FC = () => {
   const showToast = useToast();
   const navigate = useNavigate();
 
-  const sortLabels = useMemo<Record<SortOption, string>>(
-    () => ({
-      default: t('topup.sortDefault'),
-      'price-asc': t('topup.sortPriceAsc'),
-      'price-desc': t('topup.sortPriceDesc'),
-      'gems-desc': t('topup.sortGemsDesc'),
-    }),
-    [t]
-  );
-
   const profile: PlayerProfile = useMemo(
     () =>
       cachedProfile ?? {
@@ -153,8 +136,6 @@ export const TopUpScreen: React.FC = () => {
     [cachedProfile, playerId, username, t]
   );
 
-  const [activeTab, setActiveTab] = useState<'all' | 'gems' | 'bundles'>('all');
-  const [sortBy, setSortBy] = useState<SortOption>('default');
   const [selectedPackForDrawer, setSelectedPackForDrawer] = useState<TopUpPack | null>(null);
   const [uidCopied, setUidCopied] = useState(false);
 
@@ -235,16 +216,6 @@ export const TopUpScreen: React.FC = () => {
     navigate('/login');
   };
 
-  const pureGemCount = useMemo(
-    () => packs.filter((pack) => !hasPackInclusions(pack)).length,
-    [packs]
-  );
-
-  const bundleCount = useMemo(
-    () => packs.filter((pack) => hasPackInclusions(pack)).length,
-    [packs]
-  );
-
   const eligiblePromoPacks = useMemo(
     () => packs.filter((p) => !isTestPack(p) && p.priceVnd > 0),
     [packs]
@@ -259,38 +230,13 @@ export const TopUpScreen: React.FC = () => {
     return best.id;
   }, [eligiblePromoPacks]);
 
-  const filteredPacks = useMemo(
-    () =>
-      packs.filter((pack) => {
-        const isBundle = hasPackInclusions(pack);
-        if (activeTab === 'bundles') return isBundle;
-        if (activeTab === 'gems') return !isBundle;
-        return true;
-      }),
-    [packs, activeTab]
-  );
-
-  const sortedPacks = useMemo(() => {
-    const list = [...filteredPacks];
-    if (sortBy === 'price-asc') {
-      return list.sort((a, b) => a.priceVnd - b.priceVnd);
-    }
-    if (sortBy === 'price-desc') {
-      return list.sort((a, b) => b.priceVnd - a.priceVnd);
-    }
-    if (sortBy === 'gems-desc') {
-      return list.sort((a, b) => b.gemsAmount - a.gemsAmount);
-    }
-    return list;
-  }, [filteredPacks, sortBy]);
-
   if (!packsLoaded && packs.length === 0) {
     return (
       <VStack gap={5} width="100%">
         <Skeleton width="100%" height={110} radius={4} />
-        <Grid columns={{ minWidth: 250, max: 4, repeat: 'fit' }} gap={4} width="100%">
-          {[0, 1, 2, 3].map((idx) => (
-            <Skeleton key={idx} width="100%" height={360} radius={4} />
+        <Grid columns={{ minWidth: 190, max: 5, repeat: 'fit' }} gap={3} width="100%" className="catalogGrid">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <Skeleton key={idx} width="100%" height={280} radius={4} />
           ))}
         </Grid>
       </VStack>
@@ -443,63 +389,6 @@ export const TopUpScreen: React.FC = () => {
           />
         )}
 
-        <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3} width="100%">
-          <TabList
-            value={activeTab}
-            onChange={(value) => setActiveTab(value as 'all' | 'gems' | 'bundles')}
-          >
-            <Tab
-              value="all"
-              label={t('topup.allPackages')}
-              icon={<Icon icon={Layers} size="sm" />}
-              endContent={<Badge variant="neutral" label={packs.length} />}
-            />
-            <Tab
-              value="gems"
-              label={t('topup.pureGems')}
-              icon={<Icon icon={Gem} size="sm" />}
-              endContent={<Badge variant="neutral" label={pureGemCount} />}
-            />
-            <Tab
-              value="bundles"
-              label={t('topup.heroBundles')}
-              icon={<Icon icon={Sword} size="sm" />}
-              endContent={<Badge variant="neutral" label={bundleCount} />}
-            />
-          </TabList>
-
-          <DropdownMenu
-            button={{
-              variant: 'secondary',
-              size: 'sm',
-              label: t('topup.sortPrefix', { label: sortLabels[sortBy] }),
-              icon: <Icon icon={ArrowDownUp} size="sm" />,
-            }}
-            items={[
-              {
-                id: 'default',
-                label: t('topup.sortDefault'),
-                onClick: () => setSortBy('default'),
-              },
-              {
-                id: 'price-asc',
-                label: t('topup.sortPriceAsc'),
-                onClick: () => setSortBy('price-asc'),
-              },
-              {
-                id: 'price-desc',
-                label: t('topup.sortPriceDesc'),
-                onClick: () => setSortBy('price-desc'),
-              },
-              {
-                id: 'gems-desc',
-                label: t('topup.sortGemsDesc'),
-                onClick: () => setSortBy('gems-desc'),
-              },
-            ]}
-          />
-        </HStack>
-
         {loadError && packs.length === 0 ? (
           <Card variant="default" padding={6} width="100%">
             <EmptyState
@@ -526,7 +415,7 @@ export const TopUpScreen: React.FC = () => {
               }
             />
           </Card>
-        ) : sortedPacks.length === 0 ? (
+        ) : packs.length === 0 ? (
           <Card variant="default" padding={6} width="100%">
             <EmptyState
               icon={<Icon icon={PackageCheck} size="lg" color="accent" />}
@@ -535,14 +424,14 @@ export const TopUpScreen: React.FC = () => {
             />
           </Card>
         ) : (
-          <VStack key={`${activeTab}-${sortBy}`} width="100%" className="tabPanelMotion">
+          <VStack width="100%" className="tabPanelMotion">
             <Grid
-              columns={{ minWidth: 250, max: 4, repeat: 'fit' }}
-              gap={4}
+              columns={{ minWidth: 190, max: 5, repeat: 'fit' }}
+              gap={3}
               width="100%"
               className="catalogGrid"
             >
-              {sortedPacks.map((pkg) => {
+              {packs.map((pkg) => {
                 const isBundle = hasPackInclusions(pkg);
                 const allPills = getInclusionPills(pkg);
                 const visiblePills = allPills.slice(0, MAX_VISIBLE_CARD_PILLS);
@@ -560,7 +449,7 @@ export const TopUpScreen: React.FC = () => {
                   <Card
                     key={pkg.id}
                     variant="default"
-                    padding={5}
+                    padding={4}
                     height="100%"
                     className={
                       isBestValue || isX2PackEligible
@@ -568,17 +457,17 @@ export const TopUpScreen: React.FC = () => {
                         : 'packCard'
                     }
                   >
-                    <VStack gap={4} hAlign="center" height="100%" width="100%">
+                    <VStack gap={3} hAlign="center" height="100%" width="100%">
                       <HStack
                         hAlign={isX2PackEligible || isX2PackUsed ? 'between' : 'end'}
                         vAlign="center"
-                        gap={1.5}
+                        gap={1}
                         wrap="wrap"
                         width="100%"
                       >
                         {isX2PackEligible ? (
                           <Token
-                            size="md"
+                            size="sm"
                             color="yellow"
                             icon={<Icon icon={Sparkles} size="xsm" />}
                             label={t('topup.x2BadgeLabel')}
@@ -591,23 +480,23 @@ export const TopUpScreen: React.FC = () => {
                             label={t('topup.x2PackClaimedBadge')}
                           />
                         ) : null}
-                        <Token size="md" color={tierToken.color} label={tierToken.label} />
+                        <Token size="sm" color={tierToken.color} label={tierToken.label} />
                       </HStack>
 
-                      <Center height={116} width="100%" className="packGemArt">
-                        <GemArt gemsAmount={pkg.gemsAmount} size={104} />
+                      <Center height={92} width="100%" className="packGemArt">
+                        <GemArt gemsAmount={pkg.gemsAmount} size={82} />
                       </Center>
 
                       <VStack gap={1} hAlign="center" width="100%">
-                        <Heading level={3} weight="bold" justify="center">
+                        <Heading level={4} weight="bold" justify="center">
                           {pkg.name}
                         </Heading>
-                        <HStack gap={1.5} vAlign="center" hAlign="center">
-                          <Icon icon={Gem} size="md" color="accent" />
-                          <Text type="large" size="3xl" weight="bold" hasTabularNumbers>
+                        <HStack gap={1} vAlign="center" hAlign="center">
+                          <Icon icon={Gem} size="sm" color="accent" />
+                          <Text type="large" size="2xl" weight="bold" hasTabularNumbers>
                             {pkg.gemsAmount.toLocaleString('en-US')}
                           </Text>
-                          <Text type="supporting" size="base" color="secondary">
+                          <Text type="supporting" size="sm" color="secondary">
                             {t('topup.gems')}
                           </Text>
                         </HStack>
@@ -653,7 +542,7 @@ export const TopUpScreen: React.FC = () => {
                         ) : (
                           <Text
                             type="supporting"
-                            size="base"
+                            size="sm"
                             color="secondary"
                             justify="center"
                             display="block"
@@ -667,7 +556,7 @@ export const TopUpScreen: React.FC = () => {
                         <Button
                           label={`${pkg.priceVnd.toLocaleString('vi-VN')} VND`}
                           variant="primary"
-                          size="lg"
+                          size="md"
                           width="100%"
                           endContent={
                             isLoggedIn ? (
