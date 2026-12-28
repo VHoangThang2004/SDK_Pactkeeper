@@ -556,6 +556,7 @@ export const vi: TranslationSchema = {
     clearSearch: 'Xóa tìm kiếm',
 
     tabFaq: 'Hướng dẫn (FAQ)',
+    tabQuickSupport: 'Hỗ trợ nhanh',
     tabMyRequests: 'Yêu cầu của tôi',
     signInToViewRequestsTitle: 'Đăng nhập để xem yêu cầu của bạn',
     signInToViewRequestsDesc:

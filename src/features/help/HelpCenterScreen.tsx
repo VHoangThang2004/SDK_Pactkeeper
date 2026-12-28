@@ -196,7 +196,7 @@ export const HelpCenterScreen: React.FC = () => {
             onChange={(val) => setActiveTab(val as HelpTab)}
             hasDivider
           >
-            <Tab value="actions" label={t('helpCenter.selfServiceTitle')} />
+            <Tab value="actions" label={t('helpCenter.tabQuickSupport')} />
             <Tab
               value="requests"
               label={t('helpCenter.tabMyRequests')}

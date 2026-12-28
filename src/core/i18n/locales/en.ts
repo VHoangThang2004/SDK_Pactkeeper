@@ -554,6 +554,7 @@ export const en = {
     clearSearch: 'Clear Search',
 
     tabFaq: 'Help Guides (FAQ)',
+    tabQuickSupport: 'Quick Support',
     tabMyRequests: 'My Requests',
     signInToViewRequestsTitle: 'Sign in to view your requests',
     signInToViewRequestsDesc:
