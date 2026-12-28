@@ -8,11 +8,11 @@ import {
   Moon,
   Sun,
   Copy,
-  Receipt,
-  Mail,
-  LifeBuoy,
-  MessageSquare,
   Languages,
+  Settings,
+  UserCog,
+  RefreshCw,
+  ChevronDown,
 } from 'lucide-react';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -231,40 +231,45 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
     );
   });
 
+  const settingsMenuItems = [
+    {
+      id: 'menu-language',
+      label: isVietnamese ? 'Ngôn ngữ: Tiếng Việt' : 'Language: English',
+      description: isVietnamese ? 'Chuyển sang English' : 'Switch to Tiếng Việt',
+      icon: <Icon icon={Languages} size="xsm" />,
+      onClick: toggleLanguage,
+    },
+    {
+      id: 'menu-theme',
+      label:
+        mode === 'dark'
+          ? isVietnamese
+            ? 'Giao diện: Tối'
+            : 'Theme: Dark'
+          : isVietnamese
+            ? 'Giao diện: Sáng'
+            : 'Theme: Light',
+      description: mode === 'dark' ? t('common.switchToLight') : t('common.switchToDark'),
+      icon: <Icon icon={mode === 'dark' ? Sun : Moon} size="xsm" />,
+      onClick: toggleMode,
+    },
+  ];
+
   const endContent = (
     <HStack gap={2} vAlign="center">
-      {/* Language Switcher Toggle */}
-      <IconButton
-        variant="ghost"
-        size="sm"
-        label={isVietnamese ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-        tooltip={isVietnamese ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-        icon={<Icon icon={Languages} size="sm" />}
-        onClick={toggleLanguage}
-      />
-
-      {/* Theme Switcher Toggle */}
-      <IconButton
-        variant="ghost"
-        size="sm"
-        label={mode === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
-        tooltip={mode === 'dark' ? t('common.themeLight') : t('common.themeDark')}
-        icon={<Icon icon={mode === 'dark' ? Sun : Moon} size="sm" />}
-        onClick={toggleMode}
-      />
-
       {isLoggedIn ? (
         <DropdownMenu
           button={{
-            variant: 'ghost',
+            variant: 'secondary',
             size: 'sm',
             label: username || t('common.player'),
-            endContent: (
+            icon: (
               <StatusDot
                 variant={isRealTimeOnline ? 'success' : 'neutral'}
                 label={isRealTimeOnline ? 'Real-time SignalR active' : 'Polling sync active'}
               />
             ),
+            endContent: <Icon icon={ChevronDown} size="xsm" color="secondary" />,
           }}
           items={[
             {
@@ -275,30 +280,20 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
               onClick: handleCopyUid,
             },
             {
-              id: 'menu-ledger',
-              label: t('menu.treasuryLedger'),
-              icon: <Icon icon={Receipt} size="xsm" />,
-              onClick: () => navigate('/profile/history'),
+              id: 'menu-order-check',
+              label: t('helpCenter.actionOrderSyncTitle'),
+              description: t('helpCenter.actionOrderSyncDesc'),
+              icon: <Icon icon={RefreshCw} size="xsm" />,
+              onClick: () => navigate('/profile/help?action=order-sync'),
             },
             {
-              id: 'menu-missives',
-              label: t('menu.missivesInbox'),
-              icon: <Icon icon={Mail} size="xsm" />,
-              endContent: unreadCount > 0 ? <Badge variant="error" label={unreadCount} /> : undefined,
-              onClick: () => navigate('/profile/missives'),
+              id: 'menu-account-settings',
+              label: t('helpCenter.actionAccountTitle'),
+              description: t('helpCenter.actionAccountDesc'),
+              icon: <Icon icon={UserCog} size="xsm" />,
+              onClick: () => navigate('/profile/help?action=account'),
             },
-            {
-              id: 'menu-help-center',
-              label: t('menu.helpCenter'),
-              icon: <Icon icon={LifeBuoy} size="xsm" />,
-              onClick: () => navigate('/profile/help'),
-            },
-            {
-              id: 'menu-counsel',
-              label: t('menu.counselSupport'),
-              icon: <Icon icon={MessageSquare} size="xsm" />,
-              onClick: () => navigate('/profile/support'),
-            },
+            ...settingsMenuItems,
             {
               id: 'menu-signout',
               label: t('common.signOut'),
@@ -310,12 +305,16 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
         />
       ) : (
         <>
-          <HStack gap={1.5} vAlign="center" className="desktopOnly">
-            <StatusDot variant="neutral" label="Guest session" />
-            <Text type="supporting" size="sm" color="secondary">
-              {t('common.guest')}
-            </Text>
-          </HStack>
+          <DropdownMenu
+            button={{
+              variant: 'ghost',
+              size: 'sm',
+              label: isVietnamese ? 'Cài đặt' : 'Settings',
+              icon: <Icon icon={Settings} size="sm" />,
+              endContent: <Icon icon={ChevronDown} size="xsm" color="secondary" />,
+            }}
+            items={settingsMenuItems}
+          />
           <Button
             label={t('common.signIn')}
             variant="primary"

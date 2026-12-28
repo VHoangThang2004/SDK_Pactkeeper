@@ -2,8 +2,6 @@ import React from 'react';
 import {
   Bug,
   ShieldAlert,
-  RefreshCw,
-  UserCog,
   ChevronRight,
   Lock,
   type LucideIcon,
@@ -25,16 +23,8 @@ interface ActionCardMeta {
   id: SelfServiceActionId;
   icon: LucideIcon;
   toneClass: string;
-  titleKey:
-    | 'helpCenter.actionFeedbackTitle'
-    | 'helpCenter.actionReportTitle'
-    | 'helpCenter.actionOrderSyncTitle'
-    | 'helpCenter.actionAccountTitle';
-  descKey:
-    | 'helpCenter.actionFeedbackDesc'
-    | 'helpCenter.actionReportDesc'
-    | 'helpCenter.actionOrderSyncDesc'
-    | 'helpCenter.actionAccountDesc';
+  titleKey: 'helpCenter.actionFeedbackTitle' | 'helpCenter.actionReportTitle';
+  descKey: 'helpCenter.actionFeedbackDesc' | 'helpCenter.actionReportDesc';
 }
 
 const ACTION_CARDS: ActionCardMeta[] = [
@@ -51,20 +41,6 @@ const ACTION_CARDS: ActionCardMeta[] = [
     toneClass: 'helpActionBadgeWarning',
     titleKey: 'helpCenter.actionReportTitle',
     descKey: 'helpCenter.actionReportDesc',
-  },
-  {
-    id: 'order-sync',
-    icon: RefreshCw,
-    toneClass: 'helpActionBadgePositive',
-    titleKey: 'helpCenter.actionOrderSyncTitle',
-    descKey: 'helpCenter.actionOrderSyncDesc',
-  },
-  {
-    id: 'account',
-    icon: UserCog,
-    toneClass: 'helpActionBadgeInfo',
-    titleKey: 'helpCenter.actionAccountTitle',
-    descKey: 'helpCenter.actionAccountDesc',
   },
 ];
 
