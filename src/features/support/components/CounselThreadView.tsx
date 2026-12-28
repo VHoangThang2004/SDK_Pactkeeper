@@ -107,12 +107,15 @@ export const CounselThreadView: React.FC = () => {
 
   const syncChatHistory = useCallback(async () => {
     try {
-      const response = await apiClient.get<SupportMessageDto[]>('/api/support/chat');
+      const response = await apiClient.get<SupportMessageDto[]>('/api/support/chat', {
+        params: { _t: Date.now() },
+      });
       if (response.data && Array.isArray(response.data)) {
         setMessages((prev) => {
           if (
             prev.length === response.data.length &&
-            prev[prev.length - 1]?.id === response.data[response.data.length - 1]?.id
+            prev[prev.length - 1]?.id === response.data[response.data.length - 1]?.id &&
+            prev[prev.length - 1]?.text === response.data[response.data.length - 1]?.text
           ) {
             return prev;
           }
@@ -147,11 +150,15 @@ export const CounselThreadView: React.FC = () => {
     });
 
     const interval = setInterval(() => {
-      if (isMounted) syncChatHistory();
-    }, 4000);
+      if (isMounted && document.visibilityState === 'visible') {
+        void syncChatHistory();
+      }
+    }, 2000);
 
     const handleFocus = () => {
-      if (isMounted) syncChatHistory();
+      if (isMounted && document.visibilityState === 'visible') {
+        void syncChatHistory();
+      }
     };
 
     window.addEventListener('focus', handleFocus);

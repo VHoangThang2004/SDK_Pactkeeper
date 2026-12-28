@@ -67,18 +67,47 @@ export const HelpCenterScreen: React.FC = () => {
     fetchTickets,
   ]);
 
-  // Real-time SignalR sync for Support Ticket status changes & GM replies
+  // Real-time SignalR sync + resilient polling fallback for Support Tickets
   useEffect(() => {
     if (!isLoggedIn) return;
+    let active = true;
+
+    void supportHubService.connect();
+
     const unsubTicket = supportHubService.onEvent('TicketUpdated', (ticket: SupportTicketDto) => {
-      if (ticket?.id) {
+      if (active && ticket?.id) {
         upsertTicket(ticket);
       }
     });
-    return () => {
-      unsubTicket();
+
+    const unsubRecon = supportHubService.onReconnected(() => {
+      if (active) void fetchTickets();
+    });
+
+    const interval = setInterval(() => {
+      if (active && document.visibilityState === 'visible') {
+        void fetchTickets();
+      }
+    }, 3000);
+
+    const handleFocus = () => {
+      if (active && document.visibilityState === 'visible') {
+        void fetchTickets();
+      }
     };
-  }, [isLoggedIn, upsertTicket]);
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+
+    return () => {
+      active = false;
+      unsubTicket();
+      unsubRecon();
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
+  }, [isLoggedIn, upsertTicket, fetchTickets]);
 
   // Support Unity & external deep-links: ?action=report-bug|report-player|order-sync|account
   useEffect(() => {
