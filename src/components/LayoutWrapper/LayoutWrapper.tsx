@@ -1,9 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck,
-  Zap,
-  Headphones,
   LogOut,
   LogIn,
   Lock,
@@ -20,11 +17,8 @@ import {
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { Grid } from '@astryxdesign/core/Grid';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { HStack, VStack } from '@astryxdesign/core/Layout';
@@ -76,27 +70,6 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
   const prevUnreadCountRef = useRef<number>(unreadCount);
   const prevUnreadCounselRef = useRef<boolean>(hasUnreadCounsel);
   const prevProfileTsRef = useRef<number>(profileUpdateTimestamp);
-
-  const trustPillars = useMemo(
-    () => [
-      {
-        title: t('trust.instantDelivery'),
-        description: t('trust.instantDeliveryDesc'),
-        icon: Zap,
-      },
-      {
-        title: t('trust.securePayment'),
-        description: t('trust.securePaymentDesc'),
-        icon: ShieldCheck,
-      },
-      {
-        title: t('trust.liveSupport'),
-        description: t('trust.liveSupportDesc'),
-        icon: Headphones,
-      },
-    ],
-    [t]
-  );
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -389,25 +362,7 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
           {children}
 
           <Section variant="section" dividers={['top']} padding={6} width="100%">
-            <VStack gap={5} width="100%">
-              <Grid columns={{ minWidth: 240, max: 3, repeat: 'fit' }} gap={4} width="100%">
-                {trustPillars.map((pillar) => (
-                  <Card key={pillar.title} variant="default" padding={4} className="interactiveCard">
-                    <HStack gap={3} vAlign="start">
-                      <Icon icon={pillar.icon} size="lg" color="accent" />
-                      <VStack gap={1}>
-                        <Heading level={4}>{pillar.title}</Heading>
-                        <Text type="supporting" size="base" color="secondary" display="block">
-                          {pillar.description}
-                        </Text>
-                      </VStack>
-                    </HStack>
-                  </Card>
-                ))}
-              </Grid>
-
-              <Divider />
-
+            <VStack gap={3} width="100%">
               <VStack gap={3} width="100%">
                 <HStack hAlign="between" vAlign="start" gap={4} wrap="wrap" width="100%">
                   <VStack gap={1.5}>

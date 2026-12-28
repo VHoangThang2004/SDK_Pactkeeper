@@ -1,12 +1,9 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
   Paperclip,
   ShieldCheck,
-  HelpCircle,
-  LifeBuoy,
   Receipt,
-  Clock,
   Send,
   Sparkles,
   RefreshCw,
@@ -15,7 +12,6 @@ import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { Collapsible, CollapsibleGroup } from '@astryxdesign/core/Collapsible';
 import { Divider } from '@astryxdesign/core/Divider';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -56,7 +52,6 @@ function extractOrderRefs(text: string): { orderCodes: string[]; cleanText: stri
 
 export const CounselThreadView: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const showToast = useToast();
   const { setHasUnreadCounsel } = useSyncStore();
   const { history, historyLoaded, fetchHistory, fetchProfile } = usePortalDataStore();
@@ -602,16 +597,9 @@ export const CounselThreadView: React.FC = () => {
         />
       </Card>
 
-      {/* Right Sidebar: SLA + 1-Click Recent Orders + Quick FAQ */}
-      <VStack gap={4} className="supportSidebar">
-        <Banner
-          status="info"
-          icon={<Icon icon={Clock} size="sm" />}
-          title={t('counsel.slaBannerTitle')}
-          description={t('counsel.slaBannerDesc')}
-        />
-
-        {recentOrders.length > 0 && (
+      {/* Right Sidebar: 1-Click Recent Orders */}
+      {recentOrders.length > 0 && (
+        <VStack gap={4} className="supportSidebar">
           <Card padding={4} elevation="low">
             <VStack gap={3}>
               <HStack gap={2} vAlign="center">
@@ -677,57 +665,8 @@ export const CounselThreadView: React.FC = () => {
               </VStack>
             </VStack>
           </Card>
-        )}
-
-        <Card padding={4} elevation="low">
-          <VStack gap={3}>
-            <HStack gap={2} vAlign="center">
-              <Icon icon={HelpCircle} size="sm" color="accent" />
-              <Heading level={4}>{t('counsel.faqTitle')}</Heading>
-            </HStack>
-
-            <Divider />
-
-            <CollapsibleGroup type="single" hasDividers>
-              <Collapsible
-                value="faq-delivery"
-                trigger={<Text size="base" weight="medium">{t('counsel.faq1Q')}</Text>}
-              >
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('counsel.faq1A')}
-                </Text>
-              </Collapsible>
-              <Collapsible
-                value="faq-vietqr"
-                trigger={<Text size="base" weight="medium">{t('counsel.faq2Q')}</Text>}
-              >
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('counsel.faq2A')}
-                </Text>
-              </Collapsible>
-              <Collapsible
-                value="faq-support"
-                trigger={<Text size="base" weight="medium">{t('counsel.faq3Q')}</Text>}
-              >
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('counsel.faq3A')}
-                </Text>
-              </Collapsible>
-            </CollapsibleGroup>
-
-            <Divider />
-
-            <Button
-              variant="secondary"
-              size="sm"
-              width="100%"
-              icon={<Icon icon={LifeBuoy} size="xsm" />}
-              label={t('helpCenter.openFullHelpCenter')}
-              onClick={() => navigate('/profile/help')}
-            />
-          </VStack>
-        </Card>
-      </VStack>
+        </VStack>
+      )}
     </Grid>
   );
 };
