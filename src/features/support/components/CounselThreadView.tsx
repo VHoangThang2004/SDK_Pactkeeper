@@ -1,12 +1,9 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
   Paperclip,
   ShieldCheck,
-  HelpCircle,
-  LifeBuoy,
   Receipt,
-  Clock,
   Send,
   Sparkles,
 } from 'lucide-react';
@@ -14,11 +11,8 @@ import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { Collapsible, CollapsibleGroup } from '@astryxdesign/core/Collapsible';
 import { Divider } from '@astryxdesign/core/Divider';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { Grid } from '@astryxdesign/core/Grid';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Lightbox } from '@astryxdesign/core/Lightbox';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
@@ -35,10 +29,26 @@ import { supportHubService, type SupportMessageDto } from '../services/SupportHu
 import { resolveSupportAttachmentUrl } from '../supportMedia';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
+const ORDER_REF_REGEX = /\[(?:ORDER:#?|TXN-)(\d+)\]/gi;
+
+function extractOrderRefs(text: string): { orderCodes: string[]; cleanText: string } {
+  const orderCodes: string[] = [];
+  const seen = new Set<string>();
+  const cleanText = text
+    .replace(ORDER_REF_REGEX, (_match, code: string) => {
+      if (!seen.has(code)) {
+        seen.add(code);
+        orderCodes.push(code);
+      }
+      return '';
+    })
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return { orderCodes, cleanText };
+}
 
 export const CounselThreadView: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const showToast = useToast();
   const { setHasUnreadCounsel } = useSyncStore();
   const { history, historyLoaded, fetchHistory } = usePortalDataStore();
@@ -74,7 +84,7 @@ export const CounselThreadView: React.FC = () => {
     if (prefillOrderCode && prefilledRef.current !== `order:${prefillOrderCode}`) {
       prefilledRef.current = `order:${prefillOrderCode}`;
       setInputText((prev) => {
-        const tag = `[TXN-${prefillOrderCode}] `;
+        const tag = `[ORDER:#${prefillOrderCode}] `;
         return prev.includes(prefillOrderCode) ? prev : `${tag}${prev}`;
       });
       return;
@@ -93,12 +103,15 @@ export const CounselThreadView: React.FC = () => {
 
   const syncChatHistory = useCallback(async () => {
     try {
-      const response = await apiClient.get<SupportMessageDto[]>('/api/support/chat');
+      const response = await apiClient.get<SupportMessageDto[]>('/api/support/chat', {
+        params: { _t: Date.now() },
+      });
       if (response.data && Array.isArray(response.data)) {
         setMessages((prev) => {
           if (
             prev.length === response.data.length &&
-            prev[prev.length - 1]?.id === response.data[response.data.length - 1]?.id
+            prev[prev.length - 1]?.id === response.data[response.data.length - 1]?.id &&
+            prev[prev.length - 1]?.text === response.data[response.data.length - 1]?.text
           ) {
             return prev;
           }
@@ -133,11 +146,15 @@ export const CounselThreadView: React.FC = () => {
     });
 
     const interval = setInterval(() => {
-      if (isMounted) syncChatHistory();
-    }, 4000);
+      if (isMounted && document.visibilityState === 'visible') {
+        void syncChatHistory();
+      }
+    }, 2000);
 
     const handleFocus = () => {
-      if (isMounted) syncChatHistory();
+      if (isMounted && document.visibilityState === 'visible') {
+        void syncChatHistory();
+      }
     };
 
     window.addEventListener('focus', handleFocus);
@@ -157,8 +174,8 @@ export const CounselThreadView: React.FC = () => {
   const handleInsertOrderRef = useCallback(
     (orderCode: string) => {
       setInputText((prev) => {
-        const tag = `[TXN-${orderCode}]`;
-        if (prev.includes(tag)) return prev;
+        const tag = `[ORDER:#${orderCode}]`;
+        if (prev.includes(orderCode)) return prev;
         return prev.trim().length > 0 ? `${prev.trim()} ${tag} ` : `${tag} `;
       });
       showToast({
@@ -168,6 +185,13 @@ export const CounselThreadView: React.FC = () => {
     },
     [showToast, t]
   );
+
+  const ordersByCode = useMemo(
+    () => new Map(history.map((txn) => [String(txn.orderCode), txn])),
+    [history]
+  );
+
+  const draftOrderCodes = useMemo(() => extractOrderRefs(inputText).orderCodes, [inputText]);
 
   const recentOrders = useMemo(() => history.slice(0, 4), [history]);
 
@@ -183,7 +207,7 @@ export const CounselThreadView: React.FC = () => {
     }
     return recentOrders.map((txn) => ({
       id: `order-${txn.orderCode}`,
-      label: `TXN-${txn.orderCode}`,
+      label: t('counsel.orderCardLabel', { orderCode: txn.orderCode }),
       description: `${txn.amount.toLocaleString('vi-VN')} VND · ${txn.status}`,
       icon: <Icon icon={Receipt} size="xsm" />,
       onClick: () => handleInsertOrderRef(txn.orderCode),
@@ -281,9 +305,7 @@ export const CounselThreadView: React.FC = () => {
   };
 
   return (
-    <Grid gap={5} className="supportGrid">
-      {/* Main Chat Container: Fixed Header + Scrollable Stream + Always-Visible Composer */}
-      <Card padding={0} elevation="low" className="chatShell">
+    <Card padding={0} elevation="low" width="100%" className="chatShell">
         {/* Pinned Header */}
         <HStack hAlign="between" vAlign="center" gap={3} padding={4}>
           <HStack gap={3} vAlign="center">
@@ -359,6 +381,7 @@ export const CounselThreadView: React.FC = () => {
           {messages.map((msg) => {
             const self = msg.sender.toLowerCase() === 'user';
             const resolvedImg = resolveSupportAttachmentUrl(msg.attachmentUrl);
+            const { orderCodes, cleanText } = extractOrderRefs(msg.text || '');
 
             return (
               <VStack
@@ -379,27 +402,84 @@ export const CounselThreadView: React.FC = () => {
                   )}
                 </HStack>
 
-                <VStack gap={2} className={self ? 'chatBubbleSelf' : 'chatBubbleStaff'}>
-                  {msg.text && (
-                    <Text type="body" size="base" color="inherit" display="block">
-                      {msg.text}
-                    </Text>
-                  )}
-                  {resolvedImg && (
-                    <button
-                      type="button"
-                      className="attachmentBtn"
-                      onClick={() => setLightboxSrc(resolvedImg)}
-                      aria-label={t('counsel.attachImage')}
+                {orderCodes.map((code) => {
+                  const matched = ordersByCode.get(code);
+                  const statusUpper = (matched?.status || '').toUpperCase();
+                  const isPaid = statusUpper === 'CONFIRMED' || statusUpper === 'PAID';
+                  const isPending = statusUpper === 'PENDING';
+                  const statusLabel = isPaid
+                    ? t('counsel.orderStatusPaid')
+                    : isPending
+                      ? t('counsel.orderStatusPending')
+                      : statusUpper
+                        ? t('counsel.orderStatusCancelled')
+                        : '';
+
+                  return (
+                    <Card
+                      key={code}
+                      variant="muted"
+                      padding={3}
+                      className="chatOrderCardWrap"
                     >
-                      <img
-                        src={resolvedImg}
-                        alt={t('counsel.attachImage')}
-                        className="attachmentImg"
-                      />
-                    </button>
-                  )}
-                </VStack>
+                      <VStack gap={1.5}>
+                        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                          <HStack gap={1.5} vAlign="center">
+                            <Icon icon={Receipt} size="xsm" color="accent" />
+                            <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
+                              {t('counsel.orderCardLabel', { orderCode: code })}
+                            </Text>
+                          </HStack>
+                          {statusLabel && (
+                            <HStack gap={1.5} vAlign="center">
+                              <StatusDot
+                                variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
+                                label={statusLabel}
+                              />
+                              <Token label={statusLabel} size="sm" />
+                            </HStack>
+                          )}
+                        </HStack>
+                        {matched ? (
+                          <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
+                            {matched.amount.toLocaleString('vi-VN')} VND
+                            {matched.gemsAmount > 0
+                              ? ` · +${matched.gemsAmount.toLocaleString('en-US')} ${t('topup.gems')}`
+                              : ''}
+                          </Text>
+                        ) : (
+                          <Text type="supporting" size="sm" color="secondary">
+                            {t('counsel.orderRefLabel')}
+                          </Text>
+                        )}
+                      </VStack>
+                    </Card>
+                  );
+                })}
+
+                {(cleanText || resolvedImg) && (
+                  <VStack gap={2} className={self ? 'chatBubbleSelf' : 'chatBubbleStaff'}>
+                    {cleanText && (
+                      <Text type="body" size="base" color="inherit" display="block">
+                        {cleanText}
+                      </Text>
+                    )}
+                    {resolvedImg && (
+                      <button
+                        type="button"
+                        className="attachmentBtn"
+                        onClick={() => setLightboxSrc(resolvedImg)}
+                        aria-label={t('counsel.attachImage')}
+                      >
+                        <img
+                          src={resolvedImg}
+                          alt={t('counsel.attachImage')}
+                          className="attachmentImg"
+                        />
+                      </button>
+                    )}
+                  </VStack>
+                )}
               </VStack>
             );
           })}
@@ -409,6 +489,15 @@ export const CounselThreadView: React.FC = () => {
 
         {/* Pinned Composer (Never Clipped) */}
         <VStack gap={2} className="chatComposerBox">
+          {draftOrderCodes.length > 0 && (
+            <Banner
+              status="info"
+              icon={<Icon icon={Receipt} size="xsm" />}
+              title={t('counsel.orderCardLabel', { orderCode: draftOrderCodes[0] })}
+              description={t('counsel.orderProofHint', { orderCode: draftOrderCodes[0] })}
+            />
+          )}
+
           <input
             type="file"
             accept="image/*"
@@ -485,90 +574,5 @@ export const CounselThreadView: React.FC = () => {
           hasZoom
         />
       </Card>
-
-      {/* Right Sidebar: SLA + 1-Click Recent Orders + Quick FAQ */}
-      <VStack gap={4} className="supportSidebar">
-        <Banner
-          status="info"
-          icon={<Icon icon={Clock} size="sm" />}
-          title={t('counsel.slaBannerTitle')}
-          description={t('counsel.slaBannerDesc')}
-        />
-
-        {recentOrders.length > 0 && (
-          <Card padding={4} elevation="low">
-            <VStack gap={3}>
-              <HStack gap={2} vAlign="center">
-                <Icon icon={Receipt} size="sm" color="accent" />
-                <Heading level={4}>{t('counsel.recentOrdersSidebarTitle')}</Heading>
-              </HStack>
-              <Divider />
-              <VStack gap={2} width="100%">
-                {recentOrders.slice(0, 3).map((txn) => (
-                  <Button
-                    key={txn.orderCode}
-                    variant="secondary"
-                    size="sm"
-                    width="100%"
-                    icon={<Icon icon={Receipt} size="xsm" />}
-                    label={`TXN-${txn.orderCode} · ${txn.amount.toLocaleString('vi-VN')} VND`}
-                    onClick={() => handleInsertOrderRef(txn.orderCode)}
-                  />
-                ))}
-              </VStack>
-            </VStack>
-          </Card>
-        )}
-
-        <Card padding={4} elevation="low">
-          <VStack gap={3}>
-            <HStack gap={2} vAlign="center">
-              <Icon icon={HelpCircle} size="sm" color="accent" />
-              <Heading level={4}>{t('counsel.faqTitle')}</Heading>
-            </HStack>
-
-            <Divider />
-
-            <CollapsibleGroup type="single" hasDividers>
-              <Collapsible
-                value="faq-delivery"
-                trigger={<Text size="base" weight="medium">{t('counsel.faq1Q')}</Text>}
-              >
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('counsel.faq1A')}
-                </Text>
-              </Collapsible>
-              <Collapsible
-                value="faq-vietqr"
-                trigger={<Text size="base" weight="medium">{t('counsel.faq2Q')}</Text>}
-              >
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('counsel.faq2A')}
-                </Text>
-              </Collapsible>
-              <Collapsible
-                value="faq-support"
-                trigger={<Text size="base" weight="medium">{t('counsel.faq3Q')}</Text>}
-              >
-                <Text type="supporting" size="sm" color="secondary">
-                  {t('counsel.faq3A')}
-                </Text>
-              </Collapsible>
-            </CollapsibleGroup>
-
-            <Divider />
-
-            <Button
-              variant="secondary"
-              size="sm"
-              width="100%"
-              icon={<Icon icon={LifeBuoy} size="xsm" />}
-              label={t('helpCenter.openFullHelpCenter')}
-              onClick={() => navigate('/profile/help')}
-            />
-          </VStack>
-        </Card>
-      </VStack>
-    </Grid>
   );
 };

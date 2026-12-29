@@ -154,7 +154,7 @@ export const PaymentResultScreen: React.FC<{ isSuccess: boolean }> = ({ isSucces
               {orderCode && (
                 <MetadataListItem label={t('history.order')}>
                   <Text type="code" hasTabularNumbers>
-                    TXN-{orderCode}
+                    Order #{orderCode}
                   </Text>
                 </MetadataListItem>
               )}

@@ -11,7 +11,7 @@ import {
   AlertTriangle,
   Activity,
 } from 'lucide-react';
-import { Avatar, AvatarStatusDot } from '@astryxdesign/core/Avatar';
+import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
@@ -123,22 +123,16 @@ export const HelpSidebarRail: React.FC<HelpSidebarRailProps> = ({
       <Card padding={5} elevation="low">
         {isLoggedIn ? (
           <VStack gap={3} hAlign="center" width="100%">
-            <Avatar
-              size="lg"
-              name={displayName}
-              src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${displayName}`}
-              status={
-                <AvatarStatusDot
+            <VStack gap={1} hAlign="center" width="100%">
+              <HStack gap={1.5} vAlign="center" hAlign="center">
+                <StatusDot
                   variant={isRealTimeOnline ? 'success' : 'neutral'}
                   label={isRealTimeOnline ? 'Online' : 'Syncing'}
                 />
-              }
-            />
-
-            <VStack gap={1} hAlign="center" width="100%">
-              <Heading level={3} weight="bold">
-                {displayName}
-              </Heading>
+                <Heading level={3} weight="bold">
+                  {displayName}
+                </Heading>
+              </HStack>
               {playerId && (
                 <HStack gap={1} vAlign="center" hAlign="center">
                   <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>

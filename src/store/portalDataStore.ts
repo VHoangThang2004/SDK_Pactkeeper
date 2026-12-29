@@ -483,7 +483,9 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
   fetchTickets: async () => {
     if (!StorageService.isLoggedIn()) return;
     try {
-      const res = await apiClient.get<PlayerTicketsOverviewDto>('/api/support/tickets/my');
+      const res = await apiClient.get<PlayerTicketsOverviewDto>('/api/support/tickets/my', {
+        params: { _t: Date.now() },
+      });
       if (res.data && Array.isArray(res.data.tickets)) {
         set({
           ticketsOverview: res.data,

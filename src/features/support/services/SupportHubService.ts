@@ -23,6 +23,25 @@ export class SupportHubService {
   private connectionListeners = new Set<ConnectionStateListener>();
   private reconnectedListeners = new Set<ReconnectedListener>();
   private connectPromise: Promise<void> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private manuallyDisconnected = false;
+
+  private clearRetryTimer() {
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
+  private scheduleRetry() {
+    if (this.manuallyDisconnected || this.retryTimer || !StorageService.getToken()) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (!this.manuallyDisconnected && !this.isConnected()) {
+        void this.connect();
+      }
+    }, 8000);
+  }
 
   public isConnected(): boolean {
     return this.hubConnection?.state === signalR.HubConnectionState.Connected;
@@ -31,9 +50,11 @@ export class SupportHubService {
   public async connect(): Promise<void> {
     const token = StorageService.getToken();
     if (!token) return;
+    this.manuallyDisconnected = false;
 
     // If already connected, do nothing
     if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+      this.clearRetryTimer();
       return;
     }
 
@@ -45,7 +66,7 @@ export class SupportHubService {
     this.connectPromise = (async () => {
       try {
         if (!this.hubConnection) {
-          // Vercel Rewrites do not proxy WebSocket upgrades; use SSE/LongPolling on relative prod URLs
+          // Vercel Rewrites do not proxy WebSocket upgrades and buffer SSE; use LongPolling on proxied prod URLs
           const useProxySafeTransports = !import.meta.env.DEV && !ApiConfig.baseUrl;
 
           this.hubConnection = new signalR.HubConnectionBuilder()
@@ -53,9 +74,7 @@ export class SupportHubService {
               accessTokenFactory: () => StorageService.getToken() || '',
               ...(useProxySafeTransports
                 ? {
-                    transport:
-                      signalR.HttpTransportType.ServerSentEvents |
-                      signalR.HttpTransportType.LongPolling,
+                    transport: signalR.HttpTransportType.LongPolling,
                   }
                 : {}),
             })
@@ -110,17 +129,20 @@ export class SupportHubService {
           this.hubConnection.onclose((error) => {
             console.warn('[SignalR SupportHub] Connection closed:', error);
             this.notifyConnectionChange(false);
+            this.scheduleRetry();
           });
         }
 
         if (this.hubConnection.state === signalR.HubConnectionState.Disconnected) {
           await this.hubConnection.start();
+          this.clearRetryTimer();
           console.log('[SignalR SupportHub] Connected successfully.');
           this.notifyConnectionChange(true);
         }
       } catch (err) {
         console.warn('[SignalR SupportHub] Connect error (REST polling fallback active):', err);
         this.notifyConnectionChange(false);
+        this.scheduleRetry();
       } finally {
         this.connectPromise = null;
       }
@@ -208,6 +230,8 @@ export class SupportHubService {
   }
 
   public async disconnect(): Promise<void> {
+    this.manuallyDisconnected = true;
+    this.clearRetryTimer();
     if (this.hubConnection) {
       try {
         await this.hubConnection.stop();

@@ -1,36 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Grid } from '@astryxdesign/core/Grid';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Card } from '@astryxdesign/core/Card';
+import { Heading } from '@astryxdesign/core/Heading';
 import { VStack } from '@astryxdesign/core/Layout';
-import {
-  HELP_ARTICLES,
-  type HelpArticle,
-  type HelpArticleCta,
-  type HelpCategoryId,
-  type SelfServiceActionId,
-} from '../../data/helpCenterData';
-import type { LegalDocId } from '../../data/legalPolicies';
+import { Tab, TabList } from '@astryxdesign/core/TabList';
+import { Text } from '@astryxdesign/core/Text';
+import type { SelfServiceActionId } from '../../data/helpCenterData';
 import { useTranslation } from '../../core/i18n';
 import { useAuthStore } from '../../store/authStore';
-import { useLegalModalStore } from '../../store/legalModalStore';
 import { usePortalDataStore, type SupportTicketDto } from '../../store/portalDataStore';
 import { supportHubService } from '../support/services/SupportHubService';
 import { SelfServiceGrid } from './components/SelfServiceGrid';
-import { HelpCategoryGrid } from './components/HelpCategoryGrid';
-import { HelpArticleModal } from './components/HelpArticleModal';
 import { SelfServiceActionModal } from './components/SelfServiceActionModal';
-import { HelpSidebarRail } from './components/HelpSidebarRail';
-import {
-  TicketProgressModal,
-  type TicketModalFilter,
-} from './components/TicketProgressModal';
+import { MyRequestsPanel } from './components/TicketProgressModal';
 
-const VALID_CATEGORIES = new Set<HelpCategoryId>([
-  'featured',
-  'account',
-  'billing',
-  'gameplay',
-]);
+type HelpTab = 'actions' | 'requests';
 
 function resolveActionParam(raw: string | null): SelfServiceActionId | null {
   switch (raw) {
@@ -54,87 +39,82 @@ function resolveActionParam(raw: string | null): SelfServiceActionId | null {
 export const HelpCenterScreen: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const { isLoggedIn, openAuthPrompt, setPendingRedirect } = useAuthStore();
-  const openLegal = useLegalModalStore((s) => s.openLegal);
   const {
     profileLoaded,
     historyLoaded,
-    notificationsLoaded,
-    systemConfigLoaded,
-    gameVersionLoaded,
+    ticketsOverview,
     ticketsLoaded,
     fetchProfile,
     fetchHistory,
-    fetchNotifications,
-    fetchSystemConfig,
-    fetchGameVersion,
     fetchTickets,
     upsertTicket,
   } = usePortalDataStore();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<HelpCategoryId | 'all'>('all');
-  const [activeArticle, setActiveArticle] = useState<HelpArticle | null>(null);
+  const [activeTab, setActiveTab] = useState<HelpTab>('actions');
   const [activeAction, setActiveAction] = useState<SelfServiceActionId | null>(null);
-  const [ticketModalOpen, setTicketModalOpen] = useState(false);
-  const [ticketModalFilter, setTicketModalFilter] = useState<TicketModalFilter>('ALL');
 
-  // Fetch public system status & latest PC build info
-  useEffect(() => {
-    if (!systemConfigLoaded) {
-      fetchSystemConfig();
-    }
-    if (!gameVersionLoaded) {
-      fetchGameVersion();
-    }
-  }, [systemConfigLoaded, gameVersionLoaded, fetchSystemConfig, fetchGameVersion]);
-
-  // Fetch player progress metrics when logged in
+  // Fetch player data when logged in
   useEffect(() => {
     if (!isLoggedIn) return;
     if (!profileLoaded) fetchProfile();
     if (!historyLoaded) fetchHistory();
-    if (!notificationsLoaded) fetchNotifications();
     if (!ticketsLoaded) fetchTickets();
   }, [
     isLoggedIn,
     profileLoaded,
     historyLoaded,
-    notificationsLoaded,
     ticketsLoaded,
     fetchProfile,
     fetchHistory,
-    fetchNotifications,
     fetchTickets,
   ]);
 
-  // Real-time SignalR sync for Support Ticket status changes & GM replies
+  // Real-time SignalR sync + resilient polling fallback for Support Tickets
   useEffect(() => {
     if (!isLoggedIn) return;
+    let active = true;
+
+    void supportHubService.connect();
+
     const unsubTicket = supportHubService.onEvent('TicketUpdated', (ticket: SupportTicketDto) => {
-      if (ticket?.id) {
+      if (active && ticket?.id) {
         upsertTicket(ticket);
       }
     });
-    return () => {
-      unsubTicket();
+
+    const unsubRecon = supportHubService.onReconnected(() => {
+      if (active) void fetchTickets();
+    });
+
+    const interval = setInterval(() => {
+      if (active && document.visibilityState === 'visible') {
+        void fetchTickets();
+      }
+    }, 3000);
+
+    const handleFocus = () => {
+      if (active && document.visibilityState === 'visible') {
+        void fetchTickets();
+      }
     };
-  }, [isLoggedIn, upsertTicket]);
 
-  // Support Unity & external deep-links: ?action=report-bug|report-player|order-sync|account, ?article=..., ?category=...
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+
+    return () => {
+      active = false;
+      unsubTicket();
+      unsubRecon();
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
+  }, [isLoggedIn, upsertTicket, fetchTickets]);
+
+  // Support Unity & external deep-links: ?action=report-bug|report-player|order-sync|account
   useEffect(() => {
-    const catParam = searchParams.get('category') as HelpCategoryId | null;
-    if (catParam && VALID_CATEGORIES.has(catParam)) {
-      setSelectedCategory(catParam);
-    }
-
-    const articleParam = searchParams.get('article');
-    if (articleParam) {
-      const found = HELP_ARTICLES.find((a) => a.id === articleParam);
-      if (found) setActiveArticle(found);
-    }
-
     const actionParam = resolveActionParam(searchParams.get('action'));
     if (actionParam) {
       if (isLoggedIn) {
@@ -152,6 +132,11 @@ export const HelpCenterScreen: React.FC = () => {
     }
   }, [searchParams, setSearchParams, isLoggedIn, openAuthPrompt, t]);
 
+  const openRequestsCount = useMemo(() => {
+    if (!isLoggedIn) return 0;
+    return (ticketsOverview?.activeCount ?? 0) + (ticketsOverview?.waitingRatingCount ?? 0);
+  }, [isLoggedIn, ticketsOverview]);
+
   const handleSelectSelfService = useCallback(
     (action: SelfServiceActionId) => {
       if (!isLoggedIn) {
@@ -165,21 +150,6 @@ export const HelpCenterScreen: React.FC = () => {
       setActiveAction(action);
     },
     [isLoggedIn, openAuthPrompt, t]
-  );
-
-  const handleNavigateRoute = useCallback(
-    (path: string, requiresAuth = false) => {
-      if (requiresAuth && !isLoggedIn) {
-        openAuthPrompt({
-          title: t('nav.authRequiredTitle'),
-          message: t('nav.signInToUnlock'),
-          redirectTo: { path },
-        });
-        return;
-      }
-      navigate(path);
-    },
-    [isLoggedIn, navigate, openAuthPrompt, t]
   );
 
   const handleContactSupport = useCallback(
@@ -197,61 +167,17 @@ export const HelpCenterScreen: React.FC = () => {
     [isLoggedIn, navigate, openAuthPrompt, t]
   );
 
-  const handleExecuteArticleCta = useCallback(
-    (cta: HelpArticleCta) => {
-      setActiveArticle(null);
-      if (cta.kind === 'self-service') {
-        const mapped = resolveActionParam(cta.target);
-        if (mapped) handleSelectSelfService(mapped);
-        return;
-      }
-      if (cta.kind === 'legal') {
-        openLegal(cta.target as LegalDocId);
-        return;
-      }
-      if (cta.kind === 'counsel') {
-        handleContactSupport({
-          prefillText: cta.prefill ? cta.prefill[language] : undefined,
-        });
-        return;
-      }
-      handleNavigateRoute(cta.target, cta.target !== '/profile/topup');
-    },
-    [handleContactSupport, handleNavigateRoute, handleSelectSelfService, language, openLegal]
-  );
-
-  const handleAskGmAboutArticle = useCallback(
-    (article: HelpArticle) => {
-      setActiveArticle(null);
-      const prefix =
-        language === 'vi'
-          ? `[TRỢ GIÚP: ${article.title.vi}] Mình cần hỗ trợ thêm về vấn đề này: `
-          : `[HELP: ${article.title.en}] I need further assistance with this topic: `;
-      handleContactSupport({ prefillText: prefix });
-    },
-    [handleContactSupport, language]
-  );
-
   const handleDirectSignIn = useCallback(() => {
     setPendingRedirect({ path: '/profile/help' });
     navigate('/login');
   }, [navigate, setPendingRedirect]);
 
-  const handleOpenTickets = useCallback(
-    (filter: TicketModalFilter = 'ALL') => {
-      if (!isLoggedIn) {
-        openAuthPrompt({
-          title: t('helpCenter.authRequiredTitle'),
-          message: t('helpCenter.authRequiredDesc'),
-          redirectTo: { path: '/profile/help' },
-        });
-        return;
-      }
-      setTicketModalFilter(filter);
-      setTicketModalOpen(true);
-    },
-    [isLoggedIn, openAuthPrompt, t]
-  );
+  const handleOpenRequestsTab = useCallback(() => {
+    setActiveTab('requests');
+    if (isLoggedIn) {
+      void fetchTickets();
+    }
+  }, [isLoggedIn, fetchTickets]);
 
   const handleFollowUpTicketChat = useCallback(
     (ticket: SupportTicketDto) => {
@@ -263,52 +189,56 @@ export const HelpCenterScreen: React.FC = () => {
 
   return (
     <VStack gap={5} width="100%">
-      <Grid gap={5} className="helpCenterGrid" width="100%">
-        {/* Main Column (2fr): Self-Service Tools + Knowledge Base */}
+      <Card padding={5} elevation="low" width="100%">
         <VStack gap={5} width="100%">
-          <SelfServiceGrid
-            isLoggedIn={isLoggedIn}
-            onSelectAction={handleSelectSelfService}
-          />
+          <TabList
+            value={activeTab}
+            onChange={(val) => setActiveTab(val as HelpTab)}
+            hasDivider
+          >
+            <Tab value="actions" label={t('helpCenter.tabQuickSupport')} />
+            <Tab
+              value="requests"
+              label={t('helpCenter.tabMyRequests')}
+              endContent={
+                openRequestsCount > 0 ? (
+                  <Badge label={openRequestsCount} variant="warning" />
+                ) : undefined
+              }
+            />
+          </TabList>
 
-          <HelpCategoryGrid
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            onOpenArticle={setActiveArticle}
-            onContactSupport={() => handleContactSupport()}
-          />
+          {activeTab === 'actions' ? (
+            <SelfServiceGrid
+              isLoggedIn={isLoggedIn}
+              onSelectAction={handleSelectSelfService}
+            />
+          ) : (
+            <VStack gap={4} width="100%">
+              <VStack gap={1}>
+                <Heading level={2} weight="bold">
+                  {t('helpCenter.ticketsModalTitle')}
+                </Heading>
+                <Text type="supporting" size="base" color="secondary" display="block">
+                  {t('helpCenter.ticketsModalSubtitle')}
+                </Text>
+              </VStack>
+
+              <MyRequestsPanel
+                isLoggedIn={isLoggedIn}
+                onSignIn={handleDirectSignIn}
+                onFollowUpChat={handleFollowUpTicketChat}
+              />
+            </VStack>
+          )}
         </VStack>
-
-        {/* Right Sidebar Rail (1fr): Identity + Progress/Server Status + Contact + Portal Links */}
-        <HelpSidebarRail
-          onSignIn={handleDirectSignIn}
-          onNavigateRoute={handleNavigateRoute}
-          onContactSupport={() => handleContactSupport()}
-          onOpenTickets={handleOpenTickets}
-        />
-      </Grid>
-
-      <HelpArticleModal
-        article={activeArticle}
-        onClose={() => setActiveArticle(null)}
-        onExecuteCta={handleExecuteArticleCta}
-        onAskGmAboutArticle={handleAskGmAboutArticle}
-      />
+      </Card>
 
       <SelfServiceActionModal
         activeAction={activeAction}
         onClose={() => setActiveAction(null)}
         onNavigateSupport={(prefill) => handleContactSupport(prefill)}
-        onOpenTickets={() => handleOpenTickets('ALL')}
-      />
-
-      <TicketProgressModal
-        isOpen={ticketModalOpen}
-        initialFilter={ticketModalFilter}
-        onClose={() => setTicketModalOpen(false)}
-        onFollowUpChat={handleFollowUpTicketChat}
+        onOpenTickets={handleOpenRequestsTab}
       />
     </VStack>
   );
