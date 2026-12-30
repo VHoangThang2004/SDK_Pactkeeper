@@ -397,12 +397,6 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    label={t('nav.helpCenter')}
-                    onClick={() => navigate('/profile/help')}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
                     label={t('legal.terms')}
                     onClick={() => openLegal('terms')}
                   />
