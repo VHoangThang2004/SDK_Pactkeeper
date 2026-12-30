@@ -1,0 +1,238 @@
+name: CI/CD — Build, Lint & Auto-Deploy Player Portal to Vercel
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main", "develop"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI Quality & Security Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout source code
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: 3. Security Hygiene Check (CWE-200)
+        run: |
+          TRACKED=$(git ls-files .env ".env.*" vercel.json ".vercel/*")
+          if [ -n "$TRACKED" ]; then
+            echo "::error::Sensitive configuration files must not be tracked in Git:"
+            echo "$TRACKED"
+            exit 1
+          fi
+          echo "OK: No sensitive config files (.env*, vercel.json, .vercel/*) are tracked."
+
+      - name: 4. Install dependencies
+        run: npm ci
+
+      - name: 5. TypeScript strict typecheck
+        run: npx tsc -b --noEmit
+
+      - name: 6. Static lint check (Oxlint)
+        run: npm run lint
+
+      - name: 7. Verify production build
+        run: npm run build
+
+  deploy-production:
+    name: Auto-Deploy Production to Vercel
+    needs: ci
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: sdk-pactkeeper-production
+      cancel-in-progress: false
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: 1. Checkout source code
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: 3. Validate required GitHub Secrets
+        env:
+          BACKEND_ORIGIN: ${{ secrets.BACKEND_ORIGIN }}
+        run: |
+          MISSING=0
+          for VAR in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID BACKEND_ORIGIN; do
+            if [ -z "${!VAR}" ]; then
+              echo "::error::Missing required GitHub Secret: $VAR"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+          case "$BACKEND_ORIGIN" in
+            http://*|https://*) ;;
+            *)
+              echo "::error::BACKEND_ORIGIN must start with http:// or https://"
+              exit 1
+              ;;
+          esac
+          echo "OK: All required secrets are configured."
+
+      - name: 4. Generate vercel.json from BACKEND_ORIGIN (never committed)
+        env:
+          BACKEND_ORIGIN: ${{ secrets.BACKEND_ORIGIN }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const origin = process.env.BACKEND_ORIGIN.trim().replace(/\/+$/, "");
+            const config = {
+              headers: [
+                {
+                  source: "/(.*)",
+                  headers: [
+                    { key: "X-Content-Type-Options", value: "nosniff" },
+                    { key: "X-Frame-Options", value: "DENY" },
+                    { key: "X-XSS-Protection", value: "1; mode=block" },
+                    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+                    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }
+                  ]
+                }
+              ],
+              rewrites: [
+                { source: "/api/:path*", destination: `${origin}/api/:path*` },
+                { source: "/hubs/:path*", destination: `${origin}/hubs/:path*` },
+                { source: "/(.*)", destination: "/index.html" }
+              ]
+            };
+            fs.writeFileSync("vercel.json", JSON.stringify(config, null, 2) + "\n", "utf8");
+          '
+          echo "OK: Generated vercel.json with security headers and /api, /hubs, and SPA fallback rewrites."
+
+      - name: 5. Install dependencies
+        run: npm ci
+
+      - name: 6. Install Vercel CLI (pinned)
+        run: npm install -g vercel@63.1.2
+
+      - name: 7. Pull Vercel Production Environment
+        run: vercel pull --yes --environment=production
+
+      - name: 8. Verify VITE_GOOGLE_CLIENT_ID for Google OAuth
+        env:
+          GH_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          ENV_FILE=".vercel/.env.production.local"
+          HAS_IN_VERCEL=0
+          if [ -f "$ENV_FILE" ] && grep -Eq '^VITE_GOOGLE_CLIENT_ID=.+' "$ENV_FILE"; then
+            HAS_IN_VERCEL=1
+          fi
+
+          if [ "$HAS_IN_VERCEL" -eq 1 ]; then
+            echo "OK: VITE_GOOGLE_CLIENT_ID found in Vercel Production environment."
+          elif [ -n "$GH_GOOGLE_CLIENT_ID" ]; then
+            mkdir -p .vercel
+            printf '\nVITE_GOOGLE_CLIENT_ID="%s"\n' "$GH_GOOGLE_CLIENT_ID" >> "$ENV_FILE"
+            echo "OK: Injected VITE_GOOGLE_CLIENT_ID from GitHub Secrets into Vercel build env."
+          else
+            echo "::error::VITE_GOOGLE_CLIENT_ID is missing in both Vercel Production Environment Variables and GitHub Secrets. Google Sign-In would break in production."
+            exit 1
+          fi
+
+      - name: 9. Build Production Output
+        run: vercel build --prod
+
+      - name: 10. Deploy Prebuilt Production to Vercel
+        id: deploy
+        run: |
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --yes | tail -n 1 | tr -d '\r')
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "::error::Failed to capture Vercel deployment URL."
+            exit 1
+          fi
+          ALIAS_URL=$(vercel inspect "$DEPLOY_URL" 2>&1 | awk '/Aliases/{flag=1; next} /Builds/{flag=0} flag && /https:\/\//{for(i=1;i<=NF;i++) if($i ~ /^https:\/\//) {print $i; exit}}' | tr -d '\r')
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "alias=$ALIAS_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed to: $DEPLOY_URL"
+          if [ -n "$ALIAS_URL" ]; then
+            echo "Production Alias: $ALIAS_URL"
+          fi
+
+      - name: 11. Post-Deploy Smoke Check (SPA, Routing & Security Headers)
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.alias }}
+          PROD_PUBLIC_URL: ${{ secrets.PROD_PUBLIC_URL }}
+        run: |
+          TARGET_URL="${PROD_PUBLIC_URL:-${ALIAS_URL:-$DEPLOY_URL}}"
+          TARGET_URL="${TARGET_URL%/}"
+          echo "Running post-deploy smoke checks against: $TARGET_URL"
+
+          READY=0
+          for i in $(seq 1 5); do
+            HTTP_ROOT=$(curl -sS -D /tmp/root.headers -o /tmp/root.html -w "%{http_code}" "$TARGET_URL/" || echo "000")
+            if [ "$HTTP_ROOT" = "200" ] && grep -q 'id="root"' /tmp/root.html; then
+              echo "-> GET / returned HTTP 200 with SPA root container (attempt $i)."
+              READY=1
+              break
+            fi
+            echo "-> Waiting for deployment propagation (attempt $i, HTTP $HTTP_ROOT)..."
+            sleep 3
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "::error::Root route (/) did not return HTTP 200 with SPA root container."
+            exit 1
+          fi
+
+          if grep -iq '^x-frame-options:[[:space:]]*DENY' /tmp/root.headers; then
+            echo "-> Verified security header: X-Frame-Options: DENY"
+          else
+            echo "::warning::X-Frame-Options: DENY header was not observed on /."
+          fi
+
+          for ROUTE in /login /profile/topup /payment/success; do
+            HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$TARGET_URL$ROUTE" || echo "000")
+            if [ "$HTTP_CODE" != "200" ]; then
+              echo "::error::SPA route ($ROUTE) returned HTTP $HTTP_CODE (expected 200)."
+              exit 1
+            fi
+            echo "-> GET $ROUTE returned HTTP 200 (SPA rewrite verified)."
+          done
+
+      - name: 12. Publish Deploy Summary
+        if: always()
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.alias }}
+          PROD_PUBLIC_URL: ${{ secrets.PROD_PUBLIC_URL }}
+        run: |
+          {
+            echo "### SDK_Pactkeeper Production Deployment"
+            echo ""
+            echo "- **Status:** ${{ job.status }}"
+            echo "- **Branch:** \`${{ github.ref_name }}\`"
+            echo "- **Commit:** \`${{ github.sha }}\`"
+            echo "- **Production URL:** ${PROD_PUBLIC_URL:-${ALIAS_URL:-N/A}}"
+            echo "- **Deployment URL:** ${DEPLOY_URL:-N/A}"
+            echo ""
+            echo "#### Quick Rollback"
+            echo "\`\`\`bash"
+            echo "vercel rollback ${DEPLOY_URL:-<previous-deployment-url>}"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
