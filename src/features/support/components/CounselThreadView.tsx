@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronRight,
   Paperclip,
   ShieldCheck,
   Receipt,
@@ -8,11 +9,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Divider } from '@astryxdesign/core/Divider';
-import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Lightbox } from '@astryxdesign/core/Lightbox';
 import { HStack, VStack } from '@astryxdesign/core/Stack';
@@ -27,6 +28,8 @@ import { useSyncStore } from '../../../store/syncStore';
 import { useTranslation } from '../../../core/i18n';
 import { supportHubService, type SupportMessageDto } from '../services/SupportHubService';
 import { resolveSupportAttachmentUrl } from '../supportMedia';
+import { MAX_ORDERS_PER_MESSAGE, OrderPickerModal } from './OrderPickerModal';
+import { ChatOrderDetailModal } from './ChatOrderDetailModal';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
 const ORDER_REF_REGEX = /\[(?:ORDER:#?|TXN-)(\d+)\]/gi;
@@ -49,9 +52,10 @@ function extractOrderRefs(text: string): { orderCodes: string[]; cleanText: stri
 
 export const CounselThreadView: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const showToast = useToast();
   const { setHasUnreadCounsel } = useSyncStore();
-  const { history, historyLoaded, fetchHistory } = usePortalDataStore();
+  const { history, historyLoaded, fetchHistory, fetchProfile } = usePortalDataStore();
   const { t } = useTranslation();
 
   const [messages, setMessages] = useState<SupportMessageDto[]>([]);
@@ -60,6 +64,8 @@ export const CounselThreadView: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
   const [isConnected, setIsConnected] = useState(supportHubService.isConnected());
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [orderPickerOpen, setOrderPickerOpen] = useState(false);
+  const [inspectOrderCode, setInspectOrderCode] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prefilledRef = useRef<string | null>(null);
@@ -173,6 +179,15 @@ export const CounselThreadView: React.FC = () => {
 
   const handleInsertOrderRef = useCallback(
     (orderCode: string) => {
+      const existing = extractOrderRefs(inputText).orderCodes;
+      if (existing.includes(orderCode)) return;
+      if (existing.length >= MAX_ORDERS_PER_MESSAGE) {
+        showToast({
+          body: t('counsel.orderPickerMaxReached', { max: MAX_ORDERS_PER_MESSAGE }),
+          type: 'error',
+        });
+        return;
+      }
       setInputText((prev) => {
         const tag = `[ORDER:#${orderCode}]`;
         if (prev.includes(orderCode)) return prev;
@@ -183,7 +198,7 @@ export const CounselThreadView: React.FC = () => {
         type: 'info',
       });
     },
-    [showToast, t]
+    [inputText, showToast, t]
   );
 
   const ordersByCode = useMemo(
@@ -192,27 +207,6 @@ export const CounselThreadView: React.FC = () => {
   );
 
   const draftOrderCodes = useMemo(() => extractOrderRefs(inputText).orderCodes, [inputText]);
-
-  const recentOrders = useMemo(() => history.slice(0, 4), [history]);
-
-  const recentOrderMenuItems = useMemo(() => {
-    if (recentOrders.length === 0) {
-      return [
-        {
-          id: 'no-orders',
-          label: t('counsel.noRecentOrders'),
-          isDisabled: true,
-        },
-      ];
-    }
-    return recentOrders.map((txn) => ({
-      id: `order-${txn.orderCode}`,
-      label: t('counsel.orderCardLabel', { orderCode: txn.orderCode }),
-      description: `${txn.amount.toLocaleString('vi-VN')} VND · ${txn.status}`,
-      icon: <Icon icon={Receipt} size="xsm" />,
-      onClick: () => handleInsertOrderRef(txn.orderCode),
-    }));
-  }, [recentOrders, handleInsertOrderRef, t]);
 
   const quickTopics = useMemo(
     () => [t('counsel.quickTopic1'), t('counsel.quickTopic2'), t('counsel.quickTopic3')],
@@ -416,44 +410,55 @@ export const CounselThreadView: React.FC = () => {
                         : '';
 
                   return (
-                    <Card
+                    <button
                       key={code}
-                      variant="muted"
-                      padding={3}
-                      className="chatOrderCardWrap"
+                      type="button"
+                      className="chatOrderCardBtn chatOrderCardWrap"
+                      onClick={() => setInspectOrderCode(code)}
+                      aria-label={`${t('counsel.orderCardLabel', { orderCode: code })} — ${t('counsel.orderCardViewDetails')}`}
                     >
-                      <VStack gap={1.5}>
-                        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                          <HStack gap={1.5} vAlign="center">
-                            <Icon icon={Receipt} size="xsm" color="accent" />
-                            <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
-                              {t('counsel.orderCardLabel', { orderCode: code })}
-                            </Text>
-                          </HStack>
-                          {statusLabel && (
+                      <Card variant="muted" padding={3} width="100%">
+                        <VStack gap={1.5} width="100%">
+                          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap" width="100%">
                             <HStack gap={1.5} vAlign="center">
-                              <StatusDot
-                                variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
-                                label={statusLabel}
-                              />
-                              <Token label={statusLabel} size="sm" />
+                              <Icon icon={Receipt} size="xsm" color="accent" />
+                              <Text type="code" size="sm" weight="semibold" hasTabularNumbers>
+                                {t('counsel.orderCardLabel', { orderCode: code })}
+                              </Text>
                             </HStack>
-                          )}
-                        </HStack>
-                        {matched ? (
-                          <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
-                            {matched.amount.toLocaleString('vi-VN')} VND
-                            {matched.gemsAmount > 0
-                              ? ` · +${matched.gemsAmount.toLocaleString('en-US')} ${t('topup.gems')}`
-                              : ''}
-                          </Text>
-                        ) : (
-                          <Text type="supporting" size="sm" color="secondary">
-                            {t('counsel.orderRefLabel')}
-                          </Text>
-                        )}
-                      </VStack>
-                    </Card>
+                            {statusLabel && (
+                              <HStack gap={1.5} vAlign="center">
+                                <StatusDot
+                                  variant={isPaid ? 'success' : isPending ? 'warning' : 'neutral'}
+                                  label={statusLabel}
+                                />
+                                <Token label={statusLabel} size="sm" />
+                              </HStack>
+                            )}
+                          </HStack>
+                          <HStack hAlign="between" vAlign="center" gap={2} width="100%">
+                            {matched ? (
+                              <Text type="supporting" size="sm" color="secondary" hasTabularNumbers>
+                                {matched.amount.toLocaleString('vi-VN')} VND
+                                {matched.gemsAmount > 0
+                                  ? ` · +${matched.gemsAmount.toLocaleString('en-US')} ${t('topup.gems')}`
+                                  : ''}
+                              </Text>
+                            ) : (
+                              <Text type="supporting" size="sm" color="secondary">
+                                {t('counsel.orderRefLabel')}
+                              </Text>
+                            )}
+                            <HStack gap={0.5} vAlign="center">
+                              <Text type="supporting" size="sm" color="accent" weight="medium">
+                                {t('counsel.orderCardViewDetails')}
+                              </Text>
+                              <Icon icon={ChevronRight} size="xsm" color="accent" />
+                            </HStack>
+                          </HStack>
+                        </VStack>
+                      </Card>
+                    </button>
                   );
                 })}
 
@@ -533,14 +538,21 @@ export const CounselThreadView: React.FC = () => {
                 isDisabled={isUploading || isSending}
                 onClick={() => fileInputRef.current?.click()}
               />
-              <DropdownMenu
-                button={{
-                  variant: 'secondary',
-                  size: 'sm',
-                  label: t('counsel.attachOrder'),
-                  icon: <Icon icon={Receipt} size="xsm" />,
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Icon icon={Receipt} size="xsm" />}
+                label={t('counsel.attachOrder')}
+                endContent={
+                  draftOrderCodes.length > 0 ? (
+                    <Badge label={`${draftOrderCodes.length}/${MAX_ORDERS_PER_MESSAGE}`} />
+                  ) : undefined
+                }
+                isDisabled={isUploading || isSending}
+                onClick={() => {
+                  void fetchHistory();
+                  setOrderPickerOpen(true);
                 }}
-                items={recentOrderMenuItems}
               />
             </HStack>
 
@@ -572,6 +584,27 @@ export const CounselThreadView: React.FC = () => {
               : []
           }
           hasZoom
+        />
+
+        <OrderPickerModal
+          isOpen={orderPickerOpen}
+          orders={history}
+          attachedOrderCodes={draftOrderCodes}
+          onClose={() => setOrderPickerOpen(false)}
+          onSelectOrder={handleInsertOrderRef}
+          onRefresh={async () => {
+            await fetchHistory();
+          }}
+        />
+
+        <ChatOrderDetailModal
+          orderCode={inspectOrderCode}
+          order={inspectOrderCode ? (ordersByCode.get(inspectOrderCode) ?? null) : null}
+          onClose={() => setInspectOrderCode(null)}
+          onSynced={async () => {
+            await Promise.all([fetchHistory(), fetchProfile()]);
+          }}
+          onOpenHistory={() => navigate('/profile/history')}
         />
       </Card>
   );
