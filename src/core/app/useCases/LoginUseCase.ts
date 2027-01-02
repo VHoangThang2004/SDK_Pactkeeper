@@ -9,6 +9,9 @@ export class LoginUseCase {
   }
 
   async execute(username: string, password: string): Promise<User> {
+    if (!import.meta.env.DEV) {
+      throw new Error('Game Account sign-in is only available in local development.');
+    }
     if (!username || username.trim() === '') {
       throw new Error('Please enter True Name (username)');
     }
