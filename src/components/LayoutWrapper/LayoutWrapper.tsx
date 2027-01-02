@@ -366,7 +366,7 @@ export const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
                 <HStack hAlign="between" vAlign="start" gap={4} wrap="wrap" width="100%">
                   <VStack gap={1.5}>
                     <Text type="supporting" size="base" color="secondary" display="block">
-                      © 2026 Pactkeeper Team — FPT University SEP490. {t('common.allRightsReserved')}
+                      © 2027 Pactkeeper Team — FPT University SEP490. {t('common.allRightsReserved')}
                     </Text>
                     <Text type="supporting" size="sm" color="secondary" display="block">
                       {t('common.footerDisclaimer')}

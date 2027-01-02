@@ -53,8 +53,8 @@ export interface LegalDocumentBundle {
 }
 
 export const LEGAL_EFFECTIVE_DATE: Record<Language, string> = {
-  en: 'November 29, 2026',
-  vi: '29/11/2026',
+  en: 'January 2, 2027',
+  vi: '02/01/2027',
 };
 
 export function getSupportContact(): string {
