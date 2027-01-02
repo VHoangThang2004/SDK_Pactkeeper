@@ -383,7 +383,14 @@ export const usePortalDataStore = create<PortalDataState>((set) => ({
     try {
       const res = await apiClient.get<TopUpPack[]>('/api/topuppack');
       if (res.data && Array.isArray(res.data)) {
-        const fetchedPacks = res.data.filter((p) => p.isAvailable !== false);
+        const fetchedPacks = res.data
+          .filter((p) => p.isAvailable !== false)
+          .sort(
+            (a, b) =>
+              a.priceVnd - b.priceVnd ||
+              a.gemsAmount - b.gemsAmount ||
+              a.name.localeCompare(b.name)
+          );
         set({
           packs: fetchedPacks,
           packsLoaded: true,

@@ -216,9 +216,20 @@ export const TopUpScreen: React.FC = () => {
     navigate('/login');
   };
 
-  const eligiblePromoPacks = useMemo(
-    () => packs.filter((p) => !isTestPack(p) && p.priceVnd > 0),
+  const sortedPacks = useMemo(
+    () =>
+      [...packs].sort(
+        (a, b) =>
+          a.priceVnd - b.priceVnd ||
+          a.gemsAmount - b.gemsAmount ||
+          a.name.localeCompare(b.name)
+      ),
     [packs]
+  );
+
+  const eligiblePromoPacks = useMemo(
+    () => sortedPacks.filter((p) => !isTestPack(p) && p.priceVnd > 0),
+    [sortedPacks]
   );
 
   const bestValuePackId = useMemo(() => {
@@ -431,7 +442,7 @@ export const TopUpScreen: React.FC = () => {
               width="100%"
               className="catalogGrid"
             >
-              {packs.map((pkg) => {
+              {sortedPacks.map((pkg) => {
                 const isBundle = hasPackInclusions(pkg);
                 const allPills = getInclusionPills(pkg);
                 const visiblePills = allPills.slice(0, MAX_VISIBLE_CARD_PILLS);

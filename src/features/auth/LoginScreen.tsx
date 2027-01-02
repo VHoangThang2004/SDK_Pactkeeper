@@ -28,6 +28,8 @@ import { useLegalModalStore } from '../../store/legalModalStore';
 import { useTranslation } from '../../core/i18n';
 import { loginUseCase, loginWithGoogleUseCase } from './di';
 
+const ALLOW_GAME_ACCOUNT_LOGIN = import.meta.env.DEV;
+
 export const LoginScreen: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -80,6 +82,7 @@ export const LoginScreen: React.FC = () => {
 
   const handleNormalLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ALLOW_GAME_ACCOUNT_LOGIN) return;
     setIsLoading(true);
     setError(null);
 
@@ -170,7 +173,7 @@ export const LoginScreen: React.FC = () => {
                 {t('auth.signInSubtitle')}
               </Text>
 
-              {!usePasswordLogin ? (
+              {!ALLOW_GAME_ACCOUNT_LOGIN || !usePasswordLogin ? (
                 <VStack gap={4} width="100%">
                   <Center width="100%">
                     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || ''}>
@@ -188,25 +191,29 @@ export const LoginScreen: React.FC = () => {
                     </GoogleOAuthProvider>
                   </Center>
 
-                  <HStack gap={3} vAlign="center" width="100%">
-                    <Divider />
-                    <Text type="supporting" size="sm" weight="semibold" color="secondary">
-                      {t('auth.orDivider')}
-                    </Text>
-                    <Divider />
-                  </HStack>
+                  {ALLOW_GAME_ACCOUNT_LOGIN && (
+                    <>
+                      <HStack gap={3} vAlign="center" width="100%">
+                        <Divider />
+                        <Text type="supporting" size="sm" weight="semibold" color="secondary">
+                          {t('auth.orDivider')}
+                        </Text>
+                        <Divider />
+                      </HStack>
 
-                  <Button
-                    label={t('auth.useGameAccount')}
-                    variant="secondary"
-                    size="lg"
-                    width="100%"
-                    icon={<Icon icon={LogIn} size="sm" />}
-                    onClick={() => {
-                      setUsePasswordLogin(true);
-                      setError(null);
-                    }}
-                  />
+                      <Button
+                        label={t('auth.useGameAccount')}
+                        variant="secondary"
+                        size="lg"
+                        width="100%"
+                        icon={<Icon icon={LogIn} size="sm" />}
+                        onClick={() => {
+                          setUsePasswordLogin(true);
+                          setError(null);
+                        }}
+                      />
+                    </>
+                  )}
                 </VStack>
               ) : (
                 <form onSubmit={handleNormalLogin}>
